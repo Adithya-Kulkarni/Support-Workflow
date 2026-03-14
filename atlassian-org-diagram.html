@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlassian Org Consolidation & Migration Visualiser</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@300;400;500&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #08090d;
+  --s1: #0e1018;
+  --s2: #13161f;
+  --s3: #191d2a;
+  --border: #232840;
+  --border2: #1a1e2d;
+  --text: #dde2f0;
+  --muted: #4a5272;
+  --muted2: #6a75a0;
+  --blue: #3d7eff;
+  --blue2: #1a4aaa;
+  --blue-glow: rgba(61,126,255,0.2);
+  --green: #00d68f;
+  --green2: #006644;
+  --green-glow: rgba(0,214,143,0.15);
+  --amber: #ffb224;
+  --amber-glow: rgba(255,178,36,0.2);
+  --red: #ff4d4d;
+  --red-glow: rgba(255,77,77,0.2);
+  --purple: #b47dff;
+  --cons: #3d7eff;
+  --mig: #00d68f;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Lato',sans-serif;
+  display:flex;
+  flex-direction:column;
+}
+
+/* scrollbar */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+
+/* ══ HEADER ══ */
+.header{
+  height:52px;min-height:52px;
+  background:var(--s1);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;
+  padding:0 1.5rem;gap:1.2rem;
+  z-index:50;
+}
+.logo{
+  display:flex;align-items:center;gap:0.6rem;
+  font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;
+  letter-spacing:-0.02em;white-space:nowrap;
+}
+.logo-mark{
+  width:28px;height:28px;border-radius:7px;
+  background:linear-gradient(135deg,var(--blue),#5b3df5);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;
+}
+.header-sep{width:1px;height:24px;background:var(--border);}
+.mode-switcher{
+  display:flex;gap:4px;
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:10px;padding:3px;
+}
+.mode-btn{
+  padding:4px 16px;border-radius:7px;
+  font-family:'Syne',sans-serif;font-size:0.73rem;font-weight:700;
+  letter-spacing:0.02em;cursor:pointer;border:none;
+  background:transparent;color:var(--muted2);
+  transition:all 0.2s;white-space:nowrap;
+}
+.mode-btn.active-cons{background:rgba(61,126,255,0.15);color:var(--blue);border:1px solid var(--blue2);}
+.mode-btn.active-mig{background:rgba(0,214,143,0.12);color:var(--green);border:1px solid var(--green2);}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:0.8rem;}
+.help-tag{
+  font-size:0.65rem;font-weight:700;letter-spacing:0.1em;
+  text-transform:uppercase;padding:3px 10px;border-radius:20px;
+  background:var(--s3);border:1px solid var(--border);color:var(--muted2);
+}
+
+/* ══ BODY LAYOUT ══ */
+.body-wrap{
+  flex:1;display:grid;
+  grid-template-columns:300px 1fr;
+  min-height:0;overflow:hidden;
+}
+
+/* ══ LEFT PANEL ══ */
+.left-panel{
+  background:var(--s1);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  overflow-y:auto;overflow-x:hidden;
+}
+.panel-section{
+  padding:1rem 1.2rem;
+  border-bottom:1px solid var(--border2);
+}
+.panel-section:last-child{border-bottom:none;}
+.sec-title{
+  font-family:'Syne',sans-serif;
+  font-size:0.62rem;font-weight:700;
+  letter-spacing:0.14em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:0.85rem;
+}
+.field{margin-bottom:0.75rem;}
+.field:last-child{margin-bottom:0;}
+.field-label{
+  font-size:0.68rem;font-weight:700;color:var(--muted2);
+  margin-bottom:0.3rem;display:flex;align-items:center;gap:6px;
+}
+.opt-badge{
+  font-size:0.55rem;padding:1px 5px;border-radius:4px;
+  background:var(--s3);color:var(--muted);border:1px solid var(--border);
+  letter-spacing:0.05em;font-weight:400;
+}
+.field input{
+  width:100%;background:var(--bg);
+  border:1.5px solid var(--border);border-radius:8px;
+  padding:0.5rem 0.75rem;
+  font-family:'IBM Plex Mono',monospace;font-size:0.72rem;
+  color:var(--text);outline:none;transition:all 0.2s;
+}
+.field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-glow);}
+.field input::placeholder{color:var(--muted);font-style:italic;}
+
+/* site list */
+.site-list{display:flex;flex-direction:column;gap:0.4rem;}
+.site-row{display:flex;gap:0.4rem;align-items:center;}
+.site-row input{flex:1;}
+.rm-btn{
+  width:26px;height:26px;flex-shrink:0;
+  background:transparent;border:1px solid var(--border);
+  border-radius:6px;color:var(--muted);cursor:pointer;
+  font-size:0.85rem;transition:all 0.15s;
+  display:flex;align-items:center;justify-content:center;
+}
+.rm-btn:hover{border-color:var(--red);color:var(--red);}
+.add-site{
+  width:100%;margin-top:0.4rem;
+  background:transparent;border:1px dashed var(--border);
+  border-radius:7px;padding:0.4rem;
+  font-family:'Lato',sans-serif;font-size:0.7rem;
+  color:var(--muted);cursor:pointer;transition:all 0.15s;
+}
+.add-site:hover{border-color:var(--blue);color:var(--blue);}
+
+/* org divider */
+.org-divider{
+  display:flex;align-items:center;gap:0.5rem;
+  padding:0.7rem 1.2rem;font-size:0.62rem;
+  color:var(--muted);letter-spacing:0.06em;
+  border-bottom:1px solid var(--border2);
+}
+.org-divider::before,.org-divider::after{
+  content:'';flex:1;height:1px;background:var(--border2);
+}
+
+/* actions */
+.run-btn{
+  width:100%;padding:0.7rem;
+  background:linear-gradient(135deg,var(--blue),#5040e8);
+  border:none;border-radius:10px;
+  font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:700;
+  color:#fff;cursor:pointer;letter-spacing:0.02em;
+  transition:all 0.2s;
+  box-shadow:0 4px 20px rgba(61,126,255,0.3);
+}
+.run-btn:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(61,126,255,0.45);}
+.run-btn.mig-style{background:linear-gradient(135deg,var(--green),#00a36e);box-shadow:0 4px 20px rgba(0,214,143,0.25);}
+.run-btn.mig-style:hover{box-shadow:0 6px 28px rgba(0,214,143,0.4);}
+.reset-btn{
+  width:100%;margin-top:0.5rem;padding:0.55rem;
+  background:transparent;border:1px solid var(--border);
+  border-radius:10px;font-family:'Lato',sans-serif;font-size:0.78rem;
+  color:var(--muted2);cursor:pointer;transition:all 0.15s;
+}
+.reset-btn:hover{border-color:var(--muted2);color:var(--text);}
+
+/* legend */
+.legend{display:flex;flex-direction:column;gap:0.5rem;}
+.leg-row{display:flex;align-items:center;gap:0.6rem;font-size:0.7rem;color:var(--muted2);}
+.leg-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+
+/* ══ CANVAS ══ */
+.canvas-wrap{
+  display:flex;flex-direction:column;
+  position:relative;overflow:hidden;
+}
+
+/* Step nav bar */
+.step-nav{
+  background:var(--s1);border-bottom:1px solid var(--border);
+  padding:0.7rem 1.5rem;
+  display:flex;align-items:center;gap:0.8rem;
+  overflow-x:auto;min-height:56px;
+  flex-shrink:0;
+}
+.step-nav-title{
+  font-family:'Syne',sans-serif;font-size:0.68rem;font-weight:700;
+  letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--muted);white-space:nowrap;margin-right:0.4rem;
+}
+.step-pill{
+  display:flex;align-items:center;gap:0.5rem;
+  padding:5px 14px;border-radius:30px;
+  border:1.5px solid var(--border);
+  background:transparent;color:var(--muted);
+  font-family:'Lato',sans-serif;font-size:0.72rem;font-weight:700;
+  cursor:pointer;white-space:nowrap;transition:all 0.2s;
+  flex-shrink:0;
+}
+.step-pill .snum{
+  width:18px;height:18px;border-radius:50%;
+  background:var(--border);color:var(--muted);
+  font-size:0.6rem;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+  transition:all 0.2s;
+}
+.step-pill:hover{border-color:var(--muted2);color:var(--text);}
+.step-pill.active-cons{border-color:var(--blue);color:var(--blue);background:rgba(61,126,255,0.08);}
+.step-pill.active-cons .snum{background:var(--blue);color:#fff;}
+.step-pill.active-mig{border-color:var(--green);color:var(--green);background:rgba(0,214,143,0.08);}
+.step-pill.active-mig .snum{background:var(--green);color:#08090d;}
+.step-pill.done-cons{border-color:var(--blue2);color:var(--blue2);}
+.step-pill.done-cons .snum{background:var(--blue2);color:#fff;}
+.step-pill.done-mig{border-color:var(--green2);color:var(--green2);}
+.step-pill.done-mig .snum{background:var(--green2);color:#fff;}
+.step-arrow{color:var(--border);font-size:0.75rem;flex-shrink:0;}
+
+/* auto play btn */
+.auto-btn{
+  margin-left:auto;flex-shrink:0;
+  padding:5px 14px;border-radius:30px;
+  background:transparent;border:1.5px solid var(--border);
+  font-family:'Lato',sans-serif;font-size:0.72rem;font-weight:700;
+  color:var(--muted2);cursor:pointer;transition:all 0.2s;
+}
+.auto-btn:hover{border-color:var(--muted2);color:var(--text);}
+.auto-btn.playing{border-color:var(--amber);color:var(--amber);}
+
+/* viewport */
+.viewport{
+  flex:1;position:relative;overflow:hidden;
+}
+.viewport-bg{
+  position:absolute;inset:0;
+  background-image:radial-gradient(circle,#1e2235 1px,transparent 1px);
+  background-size:26px 26px;
+  opacity:0.5;pointer-events:none;
+}
+
+/* diagram root */
+#droot{position:absolute;inset:0;}
+#svgLayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;}
+
+/* ══ ORG CARDS ══ */
+.org-wrap{position:absolute;transition:left 0.8s cubic-bezier(.77,0,.18,1),top 0.8s cubic-bezier(.77,0,.18,1),opacity 0.6s ease,width 0.8s ease;}
+.org-card{
+  background:var(--s2);
+  border:1.5px solid var(--border);
+  border-radius:14px;padding:1rem;
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  transition:border-color 0.4s,box-shadow 0.4s,opacity 0.6s;
+  position:relative;overflow:hidden;
+}
+.org-card::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:2px;
+  transition:background 0.4s;
+}
+.org-card.src-card::before{background:var(--blue);}
+.org-card.dst-card::before{background:var(--green);}
+.org-card.retired::before{background:var(--red);}
+
+.org-card.glow-blue{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-glow),0 8px 32px rgba(0,0,0,0.5);}
+.org-card.glow-green{border-color:var(--green);box-shadow:0 0 0 3px var(--green-glow),0 8px 32px rgba(0,0,0,0.5);}
+.org-card.glow-red{border-color:var(--red);box-shadow:0 0 0 3px var(--red-glow),0 8px 32px rgba(0,0,0,0.5);}
+.org-card.glow-amber{border-color:var(--amber);box-shadow:0 0 0 3px var(--amber-glow),0 8px 32px rgba(0,0,0,0.5);}
+.org-card.retired{opacity:0.4;border-style:dashed;border-color:var(--red);}
+
+.card-header{display:flex;align-items:center;gap:0.6rem;margin-bottom:0.85rem;}
+.card-avatar{
+  width:32px;height:32px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:800;
+  flex-shrink:0;
+}
+.avatar-src{background:linear-gradient(135deg,#1a3080,#0d1f5c);color:var(--blue);}
+.avatar-dst{background:linear-gradient(135deg,#004d35,#002619);color:var(--green);}
+.card-meta{flex:1;min-width:0;}
+.card-name{font-family:'Syne',sans-serif;font-size:0.82rem;font-weight:700;letter-spacing:-0.02em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card-id{font-family:'IBM Plex Mono',monospace;font-size:0.6rem;color:var(--muted);margin-top:1px;}
+.role-tag{
+  font-size:0.55rem;font-weight:700;letter-spacing:0.1em;
+  text-transform:uppercase;padding:2px 7px;border-radius:20px;flex-shrink:0;
+}
+.tag-src{background:rgba(61,126,255,0.15);color:var(--blue);border:1px solid var(--blue2);}
+.tag-dst{background:rgba(0,214,143,0.12);color:var(--green);border:1px solid var(--green2);}
+.tag-retired{background:rgba(255,77,77,0.12);color:var(--red);border:1px solid rgba(255,77,77,0.3);}
+
+/* sub-sections inside card */
+.card-section{margin-bottom:0.75rem;}
+.card-section:last-child{margin-bottom:0;}
+.cs-label{
+  font-size:0.57rem;font-weight:700;letter-spacing:0.1em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:0.4rem;
+}
+
+/* site chips */
+.site-chips{display:flex;flex-direction:column;gap:0.35rem;}
+.site-chip{
+  display:flex;align-items:center;gap:0.5rem;
+  background:var(--s3);border:1px solid var(--border2);
+  border-radius:7px;padding:0.4rem 0.6rem;
+  font-family:'IBM Plex Mono',monospace;font-size:0.68rem;
+  color:var(--muted2);transition:all 0.4s;position:relative;overflow:hidden;
+}
+.site-chip::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:var(--blue);transition:background 0.3s;
+}
+.site-chip.in-transit::before{background:var(--amber);animation:barPulse 0.7s infinite;}
+.site-chip.moved::before{background:var(--green);}
+.site-chip.copied::before{background:var(--mig);}
+.site-chip.retired-chip{opacity:0.3;text-decoration:line-through;}
+@keyframes barPulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.chip-icon{font-size:0.75rem;flex-shrink:0;}
+.chip-name{flex:1;}
+.chip-badge{
+  font-size:0.55rem;font-weight:700;letter-spacing:0.05em;
+  padding:1px 5px;border-radius:4px;
+}
+.badge-transit{background:rgba(255,178,36,0.2);color:var(--amber);}
+.badge-moved{background:rgba(0,214,143,0.15);color:var(--green);}
+.badge-copied{background:rgba(0,214,143,0.15);color:var(--mig);}
+
+/* user rows */
+.user-rows{display:flex;flex-direction:column;gap:0.3rem;}
+.u-row{
+  display:flex;align-items:center;gap:0.5rem;
+  background:var(--bg);border:1px solid var(--border2);
+  border-radius:6px;padding:0.35rem 0.6rem;
+  font-size:0.67rem;color:var(--muted2);transition:all 0.4s;
+}
+.u-row.transit{border-color:var(--amber);color:var(--amber);}
+.u-row.settled{border-color:var(--green);color:var(--green);}
+.u-row.linked{border-color:var(--purple);color:var(--purple);}
+
+/* billing row */
+.billing-row{
+  display:flex;align-items:center;gap:0.5rem;
+  background:var(--bg);border:1px solid var(--border2);
+  border-radius:7px;padding:0.4rem 0.6rem;
+  font-size:0.67rem;color:var(--muted2);transition:all 0.4s;
+}
+.billing-row.active-billing{border-color:var(--amber);color:var(--amber);}
+.billing-row.merged-billing{border-color:var(--green);color:var(--green);}
+.billing-row.separate-billing{border-color:var(--blue2);color:var(--blue);}
+
+/* governance row */
+.gov-row{
+  background:var(--bg);border:1px solid var(--border2);
+  border-radius:7px;padding:0.4rem 0.6rem;
+  font-size:0.65rem;color:var(--muted2);
+  transition:all 0.4s;display:flex;align-items:center;gap:0.5rem;
+}
+.gov-row.active-gov{border-color:var(--blue);color:var(--blue);}
+
+/* ══ INFO CARD (bottom of canvas) ══ */
+.info-card{
+  position:absolute;bottom:0;left:0;right:0;
+  background:var(--s1);border-top:1px solid var(--border);
+  padding:0.9rem 1.5rem;
+  display:flex;gap:1.5rem;align-items:flex-start;
+  transform:translateY(100%);
+  transition:transform 0.4s cubic-bezier(.77,0,.18,1);
+  z-index:30;
+}
+.info-card.visible{transform:translateY(0);}
+.info-icon-lg{font-size:1.5rem;flex-shrink:0;margin-top:2px;}
+.info-content{flex:1;min-width:0;}
+.info-title-row{display:flex;align-items:center;gap:0.6rem;margin-bottom:0.5rem;}
+.info-main-title{font-family:'Syne',sans-serif;font-size:0.85rem;font-weight:700;letter-spacing:-0.01em;}
+.info-step-badge{
+  font-size:0.6rem;font-weight:700;letter-spacing:0.08em;
+  padding:2px 8px;border-radius:20px;
+}
+.badge-cons{background:rgba(61,126,255,0.15);color:var(--blue);border:1px solid var(--blue2);}
+.badge-mig{background:rgba(0,214,143,0.12);color:var(--green);border:1px solid var(--green2);}
+.info-cols{display:flex;gap:2rem;}
+.info-col{flex:1;}
+.info-col-title{font-size:0.6rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.35rem;}
+.info-col ul{list-style:none;}
+.info-col li{
+  font-size:0.71rem;color:var(--muted2);
+  padding:2px 0;display:flex;align-items:flex-start;gap:0.4rem;line-height:1.45;
+}
+.info-col li::before{content:'›';color:var(--blue);font-weight:700;flex-shrink:0;}
+.info-card.mig-info .info-col li::before{color:var(--green);}
+.warn-note{
+  font-size:0.67rem;color:var(--red);
+  background:rgba(255,77,77,0.08);border:1px solid rgba(255,77,77,0.25);
+  border-radius:7px;padding:0.4rem 0.7rem;margin-top:0.5rem;
+  display:flex;align-items:center;gap:0.5rem;
+}
+
+/* ══ SVG ══ */
+.flow-path{
+  fill:none;stroke:var(--border);stroke-width:1.5;
+  stroke-dasharray:5 4;transition:all 0.5s;
+}
+.flow-path.live-amber{
+  stroke:var(--amber);stroke-dasharray:none;stroke-width:2.5;
+  filter:drop-shadow(0 0 5px var(--amber));
+}
+.flow-path.live-blue{
+  stroke:var(--blue);stroke-dasharray:none;stroke-width:2;
+  filter:drop-shadow(0 0 5px var(--blue));
+}
+.flow-path.live-green{
+  stroke:var(--green);stroke-dasharray:none;stroke-width:2;
+  filter:drop-shadow(0 0 5px var(--green));
+}
+.flow-path.live-red{
+  stroke:var(--red);stroke-dasharray:none;stroke-width:2;stroke-dasharray:4 3;
+}
+
+/* ══ PARTICLES ══ */
+.pkt{
+  position:absolute;border-radius:50%;pointer-events:none;
+  transition:none;z-index:20;
+}
+
+/* ══ INITIAL PROMPT ══ */
+#initPrompt{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:0.8rem;transition:opacity 0.4s;
+}
+#initPrompt.gone{opacity:0;pointer-events:none;}
+.init-icon{font-size:2.5rem;opacity:0.15;}
+.init-text{
+  font-size:0.82rem;color:var(--muted);text-align:center;
+  max-width:360px;line-height:1.65;
+}
+.init-text strong{color:var(--muted2);}
+
+/* ══ ORG LABEL (floating above card) ══ */
+.org-label{
+  font-family:'Syne',sans-serif;font-size:0.6rem;font-weight:700;
+  letter-spacing:0.12em;text-transform:uppercase;
+  margin-bottom:6px;padding-left:2px;
+}
+.org-label.src-lbl{color:var(--blue);}
+.org-label.dst-lbl{color:var(--green);}
+
+/* ══ CENTRE PROCESS BOX ══ */
+.centre-box{
+  position:absolute;
+  background:var(--s2);border:1.5px solid var(--border);
+  border-radius:12px;padding:0.75rem 1rem;
+  text-align:center;
+  transition:all 0.5s;
+}
+.cb-icon{font-size:1.4rem;margin-bottom:4px;}
+.cb-title{font-family:'Syne',sans-serif;font-size:0.72rem;font-weight:700;color:var(--text);margin-bottom:2px;}
+.cb-sub{font-size:0.62rem;color:var(--muted);font-family:'IBM Plex Mono',monospace;}
+
+/* ══ PHASE LABEL ══ */
+.phase-lbl{
+  position:absolute;
+  font-family:'Syne',sans-serif;font-size:0.62rem;
+  font-weight:700;letter-spacing:0.14em;text-transform:uppercase;
+  color:var(--muted);padding:4px 12px;
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:20px;pointer-events:none;
+  transition:all 0.4s;
+}
+
+/* ══ DELETE OVERLAY ══ */
+.delete-overlay{
+  position:absolute;inset:0;
+  background:rgba(255,77,77,0.06);
+  border-radius:14px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Syne',sans-serif;font-size:0.75rem;font-weight:700;
+  color:var(--red);letter-spacing:0.1em;text-transform:uppercase;
+  opacity:0;transition:opacity 0.5s;pointer-events:none;
+}
+.delete-overlay.show{opacity:1;}
+
+/* ══ ANIMATIONS ══ */
+@keyframes fadeSlideIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.anim-in{animation:fadeSlideIn 0.4s cubic-bezier(.77,0,.18,1) forwards;}
+@keyframes pop{0%{transform:scale(0.8);opacity:0;}60%{transform:scale(1.05);}100%{transform:scale(1);opacity:1;}}
+.anim-pop{animation:pop 0.35s cubic-bezier(.77,0,.18,1) forwards;}
+
+/* nav arrows */
+.nav-arrows{
+  display:flex;gap:0.4rem;margin-left:0.5rem;
+}
+.nav-arrow{
+  width:28px;height:28px;border-radius:8px;
+  background:transparent;border:1.5px solid var(--border);
+  color:var(--muted2);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.85rem;transition:all 0.15s;flex-shrink:0;
+}
+.nav-arrow:hover{border-color:var(--muted2);color:var(--text);}
+.nav-arrow:disabled{opacity:0.3;cursor:not-allowed;}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">
+    <div class="logo-mark">⚡</div>
+    Atlassian Org Visualiser
+  </div>
+  <div class="header-sep"></div>
+  <div class="mode-switcher">
+    <button class="mode-btn active-cons" id="btnCons" onclick="switchMode('cons')">🔗 Org Consolidation</button>
+    <button class="mode-btn" id="btnMig" onclick="switchMode('mig')">📦 Cloud Migration</button>
+  </div>
+  <div class="header-right">
+    <span class="help-tag">All fields optional</span>
+  </div>
+</div>
+
+<div class="body-wrap">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+
+    <!-- SOURCE ORG -->
+    <div class="panel-section">
+      <div class="sec-title">Source Organisation</div>
+      <div class="field">
+        <div class="field-label">Org Name <span class="opt-badge">optional</span></div>
+        <input id="srcName" placeholder="e.g. Acme Corp" />
+      </div>
+      <div class="field">
+        <div class="field-label">Org ID <span class="opt-badge">optional</span></div>
+        <input id="srcId" placeholder="e.g. 1234567-890789" />
+      </div>
+      <div class="field">
+        <div class="field-label">Sites <span class="opt-badge">optional</span></div>
+        <div class="site-list" id="srcSites">
+          <div class="site-row"><input placeholder="abc.atlassian.net" /><button class="rm-btn" onclick="rmSite(this)">×</button></div>
+          <div class="site-row"><input placeholder="cde.atlassian.net" /><button class="rm-btn" onclick="rmSite(this)">×</button></div>
+        </div>
+        <button class="add-site" onclick="addSite('srcSites')">+ Add site</button>
+      </div>
+    </div>
+
+    <!-- DST ORG -->
+    <div class="org-divider">↓ destination org</div>
+    <div class="panel-section">
+      <div class="sec-title">Destination Organisation</div>
+      <div class="field">
+        <div class="field-label">Org Name <span class="opt-badge">optional</span></div>
+        <input id="dstName" placeholder="e.g. GlobalCo" />
+      </div>
+      <div class="field">
+        <div class="field-label">Org ID <span class="opt-badge">optional</span></div>
+        <input id="dstId" placeholder="e.g. 54321-09876" />
+      </div>
+      <div class="field">
+        <div class="field-label">Sites <span class="opt-badge">optional</span></div>
+        <div class="site-list" id="dstSites">
+          <div class="site-row"><input placeholder="fgh.atlassian.net" /><button class="rm-btn" onclick="rmSite(this)">×</button></div>
+        </div>
+        <button class="add-site" onclick="addSite('dstSites')">+ Add site</button>
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="panel-section">
+      <button class="run-btn" id="runBtn" onclick="startViz()">▶ Build Diagram</button>
+      <button class="reset-btn" onclick="resetAll()">↺ Reset</button>
+    </div>
+
+    <!-- LEGEND -->
+    <div class="panel-section">
+      <div class="sec-title">Legend</div>
+      <div class="legend">
+        <div class="leg-row"><div class="leg-dot" style="background:var(--blue)"></div>Source org / admin layer</div>
+        <div class="leg-row"><div class="leg-dot" style="background:var(--green)"></div>Destination org</div>
+        <div class="leg-row"><div class="leg-dot" style="background:var(--amber)"></div>In transit / moving</div>
+        <div class="leg-row"><div class="leg-dot" style="background:var(--red)"></div>Retired / deleted</div>
+        <div class="leg-row"><div class="leg-dot" style="background:var(--purple)"></div>Linked (email match)</div>
+        <div class="leg-row"><div class="leg-dot" style="background:var(--muted)"></div>Unchanged / stays</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-wrap">
+
+    <!-- STEP NAV -->
+    <div class="step-nav" id="stepNav">
+      <div class="step-nav-title">Steps</div>
+      <div id="stepPills" style="display:flex;align-items:center;gap:0.5rem;flex:1;overflow-x:auto;"></div>
+      <div class="nav-arrows">
+        <button class="nav-arrow" id="prevBtn" onclick="goStep(currentStep-1)" disabled>‹</button>
+        <button class="nav-arrow" id="nextBtn" onclick="goStep(currentStep+1)" disabled>›</button>
+      </div>
+      <button class="auto-btn" id="autoBtn" onclick="toggleAuto()">⏵ Auto-play</button>
+    </div>
+
+    <!-- VIEWPORT -->
+    <div class="viewport" id="viewport">
+      <div class="viewport-bg"></div>
+      <svg id="svgLayer"></svg>
+      <div id="droot"></div>
+
+      <!-- initial prompt -->
+      <div id="initPrompt">
+        <div class="init-icon">🏗️</div>
+        <div class="init-text">
+          Select a process above, fill in <strong>Org IDs and site names</strong> (or leave blank for auto-generated placeholders), then click <strong>Build Diagram</strong>.<br><br>
+          Use the <strong>step buttons</strong> to walk through each phase manually.
+        </div>
+      </div>
+
+      <!-- info card -->
+      <div class="info-card" id="infoCard">
+        <div class="info-icon-lg" id="icoLg">ℹ️</div>
+        <div class="info-content">
+          <div class="info-title-row">
+            <span class="info-main-title" id="iTitle">–</span>
+            <span class="info-step-badge badge-cons" id="iStepBadge">Step 0</span>
+          </div>
+          <div class="info-cols" id="iCols"></div>
+          <div id="iWarn" style="display:none;" class="warn-note">⚠️ <span id="iWarnText"></span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  GLOBALS
+// ═══════════════════════════════════════════════
+let mode = 'cons'; // 'cons' | 'mig'
+let steps = [];
+let currentStep = -1;
+let autoTimer = null;
+let isPlaying = false;
+let vals = {};
+
+// ─── helpers ───
+const $ = id => document.getElementById(id);
+const rand = arr => arr[Math.floor(Math.random()*arr.length)];
+function genOrgId(){ return Math.random().toString().slice(2,9)+'-'+Math.random().toString().slice(2,8); }
+function genSite(){ return rand(['nova','apex','core','hub','nexus','prime','alpha','beta','omega','echo'])+'.atlassian.net'; }
+
+// ─── site form controls ───
+function addSite(listId){
+  const list = $(listId);
+  const r = document.createElement('div'); r.className='site-row';
+  r.innerHTML=`<input class="field-input" placeholder="${rand(['team','dev','ops','qa','prod'])}.atlassian.net"/><button class="rm-btn" onclick="rmSite(this)">×</button>`;
+  list.appendChild(r);
+}
+function rmSite(btn){ const row=btn.closest('.site-row'); if(row.parentElement.children.length>1) row.remove(); }
+
+// ─── collect form values ───
+function collect(){
+  const getSites = id => {
+    const inputs = document.querySelectorAll(`#${id} input`);
+    const v = Array.from(inputs).map(i=>i.value.trim()).filter(Boolean);
+    return v.length ? v : [genSite(), genSite()];
+  };
+  return {
+    src:{ name: $('srcName').value.trim()||'Source Org', id: $('srcId').value.trim()||genOrgId(), sites: getSites('srcSites') },
+    dst:{ name: $('dstName').value.trim()||'Destination Org', id: $('dstId').value.trim()||genOrgId(), sites: getSites('dstSites') }
+  };
+}
+
+// ─── mode switch ───
+function switchMode(m){
+  mode = m;
+  $('btnCons').className = 'mode-btn' + (m==='cons' ? ' active-cons' : '');
+  $('btnMig').className  = 'mode-btn' + (m==='mig'  ? ' active-mig'  : '');
+  $('runBtn').className  = m==='cons' ? 'run-btn' : 'run-btn mig-style';
+  resetAll();
+}
+
+// ─── reset ───
+function resetAll(){
+  stopAuto();
+  $('droot').innerHTML='';
+  $('svgLayer').innerHTML='';
+  $('infoCard').classList.remove('visible');
+  $('initPrompt').classList.remove('gone');
+  $('stepPills').innerHTML='';
+  steps=[]; currentStep=-1;
+  $('prevBtn').disabled=true; $('nextBtn').disabled=true;
+}
+
+// ═══════════════════════════════════════════════
+//  BUILD STEPS
+// ═══════════════════════════════════════════════
+function startViz(){
+  resetAll();
+  vals = collect();
+  steps = mode==='cons' ? buildConsSteps() : buildMigSteps();
+  $('initPrompt').classList.add('gone');
+  buildStepNav();
+  goStep(0);
+}
+
+// ─── step nav ───
+function buildStepNav(){
+  const pills = $('stepPills');
+  pills.innerHTML='';
+  steps.forEach((s,i)=>{
+    if(i>0){ const arr=document.createElement('div'); arr.className='step-arrow'; arr.textContent='→'; pills.appendChild(arr); }
+    const p=document.createElement('button');
+    p.className='step-pill'; p.id=`pill-${i}`;
+    p.innerHTML=`<div class="snum">${i+1}</div>${s.label}`;
+    p.onclick=()=>goStep(i);
+    pills.appendChild(p);
+  });
+  $('prevBtn').disabled=false; $('nextBtn').disabled=false;
+}
+
+function updatePills(){
+  steps.forEach((_,i)=>{
+    const p=$(`pill-${i}`); if(!p)return;
+    p.classList.remove('active-cons','active-mig','done-cons','done-mig');
+    if(i===currentStep) p.classList.add(mode==='cons'?'active-cons':'active-mig');
+    else if(i<currentStep) p.classList.add(mode==='cons'?'done-cons':'done-mig');
+  });
+  $('prevBtn').disabled = currentStep<=0;
+  $('nextBtn').disabled = currentStep>=steps.length-1;
+}
+
+function goStep(i){
+  if(i<0||i>=steps.length)return;
+  currentStep=i;
+  updatePills();
+  steps[i].render();
+  showInfo(steps[i].info);
+}
+
+// ─── auto play ───
+function toggleAuto(){
+  if(isPlaying) stopAuto();
+  else startAuto();
+}
+function startAuto(){
+  isPlaying=true; $('autoBtn').className='auto-btn playing'; $('autoBtn').textContent='⏸ Pause';
+  function next(){ if(currentStep<steps.length-1){ goStep(currentStep+1); autoTimer=setTimeout(next,2800); } else stopAuto(); }
+  autoTimer=setTimeout(next,1200);
+}
+function stopAuto(){
+  isPlaying=false; clearTimeout(autoTimer);
+  $('autoBtn').className='auto-btn'; $('autoBtn').textContent='⏵ Auto-play';
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER HELPERS
+// ═══════════════════════════════════════════════
+function vp(){ return { w:$('viewport').offsetWidth, h:$('viewport').offsetHeight }; }
+
+function clearDiagram(){ $('droot').innerHTML=''; $('svgLayer').innerHTML=''; }
+
+function makeSiteChips(sites, state='normal'){
+  return sites.map(s=>`
+    <div class="site-chip ${state==='transit'?'in-transit':state==='moved'?'moved':state==='copied'?'copied':state==='retired'?'retired-chip':''}">
+      <span class="chip-icon">🌐</span>
+      <span class="chip-name">${s}</span>
+      ${state==='transit'?'<span class="chip-badge badge-transit">moving</span>':''}
+      ${state==='moved'?'<span class="chip-badge badge-moved">✓ moved</span>':''}
+      ${state==='copied'?'<span class="chip-badge badge-copied">✓ copied</span>':''}
+    </div>`).join('');
+}
+
+function makeUserRows(users, state='normal'){
+  return users.map(u=>`<div class="u-row ${state==='transit'?'transit':state==='settled'?'settled':state==='linked'?'linked':''}">${u}</div>`).join('');
+}
+
+function placeBillingRow(text, state='normal'){
+  return `<div class="billing-row ${state==='active'?'active-billing':state==='merged'?'merged-billing':state==='separate'?'separate-billing':''}">💳 ${text}</div>`;
+}
+
+function placeGovRow(text, active=false){
+  return `<div class="gov-row ${active?'active-gov':''}">🛡️ ${text}</div>`;
+}
+
+function orgCard({name,id,sites,users,billing,gov,role,glowClass,siteState,userState,billingState,govActive,deleted,extraSites,extraSiteState}){
+  const roleTag = role==='src'
+    ? `<span class="role-tag tag-src">SOURCE</span>`
+    : deleted ? `<span class="role-tag tag-retired">RETIRED</span>`
+    : `<span class="role-tag tag-dst">DESTINATION</span>`;
+  const cardClass = `org-card ${role==='src'?'src-card':'dst-card'} ${glowClass||''} ${deleted?'retired':''}`;
+  const avatar = role==='src'
+    ? `<div class="card-avatar avatar-src">${name.slice(0,2).toUpperCase()}</div>`
+    : `<div class="card-avatar avatar-dst">${name.slice(0,2).toUpperCase()}</div>`;
+
+  const allSites = [...(sites||[]), ...(extraSites||[])];
+  const siteHTML = allSites.length
+    ? `<div class="card-section"><div class="cs-label">Sites</div><div class="site-chips">${makeSiteChips(allSites, extraSites?.length&&siteState==='normal'?'moved':siteState)}</div></div>`
+    : '';
+
+  const usersHtml = users?.length
+    ? `<div class="card-section"><div class="cs-label">Users & Groups</div><div class="user-rows">${makeUserRows(users, userState||'normal')}</div></div>`
+    : '';
+
+  const billHtml = billing
+    ? `<div class="card-section"><div class="cs-label">Billing</div>${placeBillingRow(billing, billingState||'normal')}</div>`
+    : '';
+
+  const govHtml = gov
+    ? `<div class="card-section"><div class="cs-label">Governance</div>${placeGovRow(gov, govActive)}</div>`
+    : '';
+
+  const delOverlay = deleted ? `<div class="delete-overlay show">✕ Org Retired</div>` : '';
+
+  return `
+    <div class="${cardClass}">
+      ${delOverlay}
+      <div class="card-header">
+        ${avatar}
+        <div class="card-meta">
+          <div class="card-name">${name}</div>
+          <div class="card-id">ID: ${id}</div>
+        </div>
+        ${roleTag}
+      </div>
+      ${siteHTML}${usersHtml}${billHtml}${govHtml}
+    </div>`;
+}
+
+function placeOrg({left,top,width,label,labelClass,html,id}){
+  const wrap = document.createElement('div');
+  wrap.className='org-wrap anim-in';
+  wrap.style.cssText=`left:${left}px;top:${top}px;width:${width}px;`;
+  wrap.id=id||('ow-'+Math.random().toString(36).slice(2));
+  wrap.innerHTML=`<div class="org-label ${labelClass}">${label}</div>${html}`;
+  $('droot').appendChild(wrap);
+  return wrap;
+}
+
+function placeCentreBox({cx,cy,icon,title,sub,borderColor}){
+  const b = document.createElement('div');
+  b.className='centre-box anim-pop';
+  const bw=160,bh=80;
+  b.style.cssText=`left:${cx-bw/2}px;top:${cy-bh/2}px;width:${bw}px;${borderColor?`border-color:${borderColor};`:''}`;
+  b.innerHTML=`<div class="cb-icon">${icon}</div><div class="cb-title">${title}</div><div class="cb-sub">${sub}</div>`;
+  $('droot').appendChild(b);
+  return b;
+}
+
+function phasePill(text,left,top){
+  const p=document.createElement('div'); p.className='phase-lbl';
+  p.style.cssText=`left:${left}px;top:${top}px;`;
+  p.textContent=text; $('droot').appendChild(p);
+}
+
+// SVG
+function svgPath(d,cls,id){
+  const svg=$('svgLayer');
+  const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+  p.setAttribute('d',d); p.setAttribute('class','flow-path '+(cls||'')); if(id)p.id=id;
+  svg.appendChild(p); return p;
+}
+function svgLine(x1,y1,x2,y2,cls){
+  const mid=(x1+x2)/2;
+  return svgPath(`M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`,cls);
+}
+function svgArrowDef(id,color){
+  const svg=$('svgLayer');
+  const defs=document.createElementNS('http://www.w3.org/2000/svg','defs');
+  const mk=document.createElementNS('http://www.w3.org/2000/svg','marker');
+  mk.setAttribute('id',id); mk.setAttribute('markerWidth','9'); mk.setAttribute('markerHeight','7');
+  mk.setAttribute('refX','9'); mk.setAttribute('refY','3.5'); mk.setAttribute('orient','auto');
+  const poly=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+  poly.setAttribute('points','0 0,9 3.5,0 7'); poly.setAttribute('fill',color||'#3d7eff');
+  mk.appendChild(poly); defs.appendChild(mk); svg.appendChild(defs);
+}
+function svgArrow(x1,y1,x2,y2,cls,color){
+  const id='ah-'+Math.random().toString(36).slice(2);
+  svgArrowDef(id,color||'#3d7eff');
+  const mid=(x1+x2)/2;
+  const p=svgPath(`M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`,cls);
+  p.setAttribute('marker-end',`url(#${id})`); return p;
+}
+
+// particles
+function spawnParticle(x1,y1,x2,y2,color,size=8){
+  const vport=$('viewport');
+  const pk=document.createElement('div'); pk.className='pkt';
+  pk.style.cssText=`width:${size}px;height:${size}px;background:${color};box-shadow:0 0 10px ${color};left:${x1}px;top:${y1}px;`;
+  vport.appendChild(pk);
+  let st=null; const dur=800+Math.random()*300;
+  function tick(ts){ if(!st)st=ts; const t=Math.min((ts-st)/dur,1);
+    const e=t<0.5?2*t*t:-1+(4-2*t)*t;
+    const cx=(x1+x2)/2, cy=Math.min(y1,y2)-50;
+    const bx=(1-e)*(1-e)*x1+2*(1-e)*e*cx+e*e*x2;
+    const by=(1-e)*(1-e)*y1+2*(1-e)*e*cy+e*e*y2;
+    pk.style.left=bx+'px'; pk.style.top=by+'px';
+    if(t<1)requestAnimationFrame(tick); else pk.remove(); }
+  requestAnimationFrame(tick);
+}
+function burstParticles(x1,y1,x2,y2,color,count=5){
+  for(let i=0;i<count;i++) setTimeout(()=>spawnParticle(x1,y1,x2,y2,color,7+Math.random()*4),i*120);
+}
+
+// info card
+function showInfo({icon,title,stepLabel,cols,warn,mig}){
+  $('icoLg').textContent=icon;
+  $('iTitle').textContent=title;
+  $('iStepBadge').textContent=stepLabel;
+  $('iStepBadge').className='info-step-badge '+(mig?'badge-mig':'badge-cons');
+  $('infoCard').className='info-card visible'+(mig?' mig-info':'');
+  $('iCols').innerHTML=(cols||[]).map(c=>`
+    <div class="info-col">
+      <div class="info-col-title">${c.title}</div>
+      <ul>${(c.items||[]).map(i=>`<li>${i}</li>`).join('')}</ul>
+    </div>`).join('');
+  if(warn){ $('iWarn').style.display='flex'; $('iWarnText').textContent=warn; }
+  else $('iWarn').style.display='none';
+}
+
+// ═══════════════════════════════════════════════
+//  ORG CONSOLIDATION STEPS
+// ═══════════════════════════════════════════════
+function buildConsSteps(){
+  const {src,dst} = vals;
+  const users = ['👤 alice@'+src.name.toLowerCase().replace(/\s/g,'')+'.com','👤 bob@'+src.name.toLowerCase().replace(/\s/g,'')+'.com','👥 jira-admins','👥 confluence-users'];
+
+  // layout constants (recalculated at render time)
+  function layout(){ const {w,h}=vp(); return { srcL:w*0.04, dstL:w*0.57, cardW:Math.min(260,(w-60)*0.43), topY:40 }; }
+
+  return [
+    // ── STEP 0: Before ──
+    {
+      label:'Before',
+      render(){
+        clearDiagram();
+        const {srcL,dstL,cardW,topY}=layout();
+        const srcH = placeOrg({ left:srcL, top:topY, width:cardW, label:'⬟ Org A — Source', labelClass:'src-lbl',
+          html: orgCard({ name:src.name, id:src.id, sites:src.sites, users:users.slice(0,2), billing:`Billed to ${src.name}`, gov:'Own SSO · SCIM · Atlassian Guard', role:'src', glowClass:'', siteState:'normal', billingState:'normal', govActive:false }),
+          id:'wrap-src'});
+        const dstH = placeOrg({ left:dstL, top:topY, width:cardW, label:'⬟ Org B — Destination', labelClass:'dst-lbl',
+          html: orgCard({ name:dst.name, id:dst.id, sites:dst.sites, users:['👤 carol@'+dst.name.toLowerCase().replace(/\s/g,'')+'.com'], billing:`Billed to ${dst.name}`, gov:'Own SSO · SCIM · Atlassian Guard', role:'dst', glowClass:'glow-green', siteState:'normal', billingState:'separate', govActive:false }),
+          id:'wrap-dst'});
+        const {w,h}=vp();
+        phasePill('BEFORE CONSOLIDATION', w/2-90, topY+10);
+        svgLine(srcL+cardW+8, topY+80, dstL-8, topY+80, '');
+      },
+      info:{ icon:'🔍', title:'Before: Two completely separate Atlassian Organisations', stepLabel:'Starting State',
+        cols:[
+          { title:'Source Org', items:[`Name: ${src.name}`, `ID: ${src.id}`, `Sites: ${src.sites.join(', ')}`, 'Has its own users, groups, billing', 'Own SSO / SCIM / Guard setup', 'Fully independent admin layer'] },
+          { title:'Destination Org', items:[`Name: ${dst.name}`, `ID: ${dst.id}`, `Sites: ${dst.sites.join(', ')}`, 'Will become the single surviving org', 'Receives everything from source', 'Both orgs are completely isolated today'] }
+        ] }
+    },
+
+    // ── STEP 1: Admin layer locked ──
+    {
+      label:'Lock Admin',
+      render(){
+        clearDiagram();
+        const {srcL,dstL,cardW,topY}=layout();
+        placeOrg({ left:srcL, top:topY, width:cardW, label:'⬟ Org A — Source', labelClass:'src-lbl',
+          html: orgCard({ name:src.name, id:src.id, sites:src.sites, users:users.slice(0,2), billing:`Billed to ${src.name}`, gov:'🔒 Admin Hub — READ ONLY', role:'src', glowClass:'glow-amber', siteState:'normal', billingState:'active', govActive:true }), id:'wrap-src'});
+        placeOrg({ left:dstL, top:topY, width:cardW, label:'⬟ Org B — Destination', labelClass:'dst-lbl',
+          html: orgCard({ name:dst.name, id:dst.id, sites:dst.sites, users:['👤 carol@'+dst.name.toLowerCase().replace(/\s/g,'')+'.com'], billing:`Billed to ${dst.name}`, gov:'🔒 Admin Hub — READ ONLY', role:'dst', glowClass:'glow-amber', siteState:'normal', billingState:'separate', govActive:true }), id:'wrap-dst'});
+        const {w,h}=vp();
+        phasePill('ADMIN HUBS LOCKED (~4 HRS)', w/2-115, topY+10);
+        svgArrow(srcL+cardW+8, topY+80, dstL-8, topY+80, 'live-amber', '#ffb224');
+      },
+      info:{ icon:'🔒', title:'Admin Hubs go Read-Only (~4 hours)', stepLabel:'Step 1 of 5',
+        cols:[
+          { title:'What happens', items:['Both org admin hubs become read-only', 'No user/group/site changes can be made', 'Atlassian orchestrates the transfer process', 'Products (Jira/Confluence) remain accessible to end-users'] },
+          { title:'Why this is needed', items:['Prevents data conflicts mid-transfer', 'Ensures consistent state snapshot', 'Required by Atlassian consolidation engine', 'Normal product use is NOT disrupted'] }
+        ], warn:'Admin portals (admin.atlassian.com) are locked for both orgs during the process — plan maintenance window.' }
+    },
+
+    // ── STEP 2: Users & Groups merged ──
+    {
+      label:'Merge Users',
+      render(){
+        clearDiagram();
+        const {srcL,dstL,cardW,topY}=layout();
+        const {w}=vp();
+        placeOrg({ left:srcL, top:topY, width:cardW, label:'⬟ Org A — Source', labelClass:'src-lbl',
+          html: orgCard({ name:src.name, id:src.id, sites:src.sites, users:users, billing:`Billed to ${src.name}`, gov:'SSO · SCIM · Guard', role:'src', glowClass:'glow-amber', siteState:'normal', userState:'transit', billingState:'active' }), id:'wrap-src'});
+        placeOrg({ left:dstL, top:topY, width:cardW, label:'⬟ Org B — Destination (absorbing)', labelClass:'dst-lbl',
+          html: orgCard({ name:dst.name, id:dst.id, sites:dst.sites, users:[...users,'👤 carol@'+dst.name.toLowerCase().replace(/\s/g,'')+'.com'], billing:`Billed to ${dst.name}`, gov:'SSO · SCIM · Guard', role:'dst', glowClass:'glow-blue', siteState:'normal', userState:'settled', billingState:'separate' }), id:'wrap-dst'});
+        phasePill('MERGING USERS & GROUPS', w/2-100, topY+10);
+        svgArrow(srcL+cardW+8, topY+100, dstL-8, topY+100, 'live-amber', '#ffb224');
+        burstParticles(srcL+cardW, topY+100, dstL, topY+100, '#ffb224');
+      },
+      info:{ icon:'👥', title:'Users & Groups merged into Destination Org', stepLabel:'Step 2 of 5',
+        cols:[
+          { title:'User matching', items:['Identified by email address', 'Existing user in dst → account linked, no duplicate', 'New user → new account created in dst org', 'Active/deactivated status conflicts must be resolved pre-move', 'Scale limits: check users/groups/memberships counts'] },
+          { title:'Group handling', items:['Groups moved & merged into destination', 'Name conflicts must be resolved beforehand', 'After consolidation: ALL users managed by destination org', 'Source org loses user management entirely', 'SSO / SCIM re-established in destination org'] }
+        ] }
+    },
+
+    // ── STEP 3: Sites moved ──
+    {
+      label:'Move Sites',
+      render(){
+        clearDiagram();
+        const {srcL,dstL,cardW,topY}=layout();
+        const {w}=vp();
+        placeOrg({ left:srcL, top:topY, width:cardW, label:'⬟ Org A — Source', labelClass:'src-lbl',
+          html: orgCard({ name:src.name, id:src.id, sites:src.sites, users:users, billing:`Billed to ${src.name}`, gov:'Transferring...', role:'src', glowClass:'glow-amber', siteState:'transit', userState:'settled', billingState:'active' }), id:'wrap-src'});
+        placeOrg({ left:dstL, top:topY, width:cardW, label:'⬟ Org B — Destination', labelClass:'dst-lbl',
+          html: orgCard({ name:dst.name, id:dst.id, sites:dst.sites, users:[...users,'👤 carol@'+dst.name.toLowerCase().replace(/\s/g,'')+'.com'], billing:`Billed to ${dst.name}`, gov:'Receiving sites...', role:'dst', glowClass:'glow-blue', extraSites:src.sites, extraSiteState:'moved', userState:'settled', billingState:'separate' }), id:'wrap-dst'});
+        phasePill('MOVING SITES TO DST ORG', w/2-100, topY+10);
+        svgArrow(srcL+cardW+8, topY+80, dstL-8, topY+80, 'live-blue', '#3d7eff');
+        burstParticles(srcL+cardW, topY+80, dstL, topY+80, '#3d7eff', 6);
+      },
+      info:{ icon:'🌐', title:'All Sites & Products moved to Destination Org', stepLabel:'Step 3 of 5',
+        cols:[
+          { title:'What moves', items:[`All of ${src.name}'s sites: ${src.sites.join(', ')}`, 'Jira, Confluence, JSM instances', 'Products transferred, not copied', 'Billing for these sites moves to destination org', 'Atlassian Access/Guard policies re-applied'] },
+          { title:'Effect on governance', items:['Source org loses all its sites', 'Destination org now manages ALL sites', 'Security policies applied from destination org', 'Domains re-verified under destination org', 'Single admin console for everything'] }
+        ] }
+    },
+
+    // ── STEP 4: Billing consolidated ──
+    {
+      label:'Consolidate Billing',
+      render(){
+        clearDiagram();
+        const {srcL,dstL,cardW,topY}=layout();
+        const {w}=vp();
+        placeOrg({ left:srcL, top:topY, width:cardW, label:'⬟ Org A — Source (emptying)', labelClass:'src-lbl',
+          html: orgCard({ name:src.name, id:src.id, sites:[], users:[], billing:'Billing terminated', gov:'Decommissioning...', role:'src', glowClass:'glow-red', siteState:'retired', billingState:'normal' }), id:'wrap-src'});
+        placeOrg({ left:dstL, top:topY, width:cardW, label:'⬟ Org B — Destination (unified)', labelClass:'dst-lbl',
+          html: orgCard({ name:dst.name, id:dst.id, sites:[...dst.sites,...src.sites], users:[...users,'👤 carol@'+dst.name.toLowerCase().replace(/\s/g,'')+'.com'], billing:`Single billing for all sites & users`, gov:'Unified SSO · SCIM · Guard', role:'dst', glowClass:'glow-green', siteState:'moved', userState:'settled', billingState:'merged', govActive:true }), id:'wrap-dst'});
+        phasePill('BILLING & GOVERNANCE UNIFIED', w/2-110, topY+10);
+        svgArrow(srcL+cardW+8, topY+60, dstL-8, topY+60, 'live-green', '#00d68f');
+      },
+      info:{ icon:'💳', title:'Billing & Governance consolidated in Destination Org', stepLabel:'Step 4 of 5',
+        cols:[
+          { title:'Billing changes', items:['All product subscriptions now under destination org', 'Single invoice for all Jira/Confluence/JSM sites', 'Source org billing account terminated', 'Licenses count across all merged sites'] },
+          { title:'Governance', items:['Single Atlassian Guard/Access policy applies', 'Domain verification moved to destination org', 'SCIM provisioning re-configured in dst org', 'Audit logs consolidated', 'Compliance & security: one pane of glass'] }
+        ] }
+    },
+
+    // ── STEP 5: Source retired ──
+    {
+      label:'Source Retired',
+      render(){
+        clearDiagram();
+        const {srcL,dstL,cardW,topY}=layout();
+        const {w}=vp();
+        placeOrg({ left:srcL, top:topY, width:cardW, label:'⬟ Org A — RETIRED', labelClass:'src-lbl',
+          html: orgCard({ name:src.name, id:src.id, sites:[], users:[], billing:'—', gov:'—', role:'src', glowClass:'glow-red', siteState:'retired', billingState:'normal', deleted:true }), id:'wrap-src'});
+        placeOrg({ left:dstL, top:topY, width:cardW, label:'⬟ Org B — Unified Owner', labelClass:'dst-lbl',
+          html: orgCard({ name:dst.name, id:dst.id, sites:[...dst.sites,...src.sites], users:[...users,'👤 carol@'+dst.name.toLowerCase().replace(/\s/g,'')+'.com'], billing:`Single billing — all products`, gov:'Unified SSO · SCIM · Guard', role:'dst', glowClass:'glow-green', siteState:'moved', userState:'settled', billingState:'merged', govActive:true }), id:'wrap-dst'});
+        phasePill('AFTER CONSOLIDATION — COMPLETE', w/2-110, topY+10);
+        const line=svgLine(srcL+cardW+8, topY+70, dstL-8, topY+70, 'live-red');
+        line.style.strokeDasharray='4 4';
+      },
+      info:{ icon:'✅', title:`Consolidation Complete — ${src.name} retired, ${dst.name} is the sole org`, stepLabel:'Final State',
+        cols:[
+          { title:`${dst.name} now owns`, items:[`All ${[...dst.sites,...src.sites].length} sites: ${[...dst.sites,...src.sites].join(', ')}`, `All users (${users.length+1} total merged)`, 'Single billing account', 'Unified security, SSO, SCIM, Guard', 'One admin hub for everything'] },
+          { title:`${src.name} status`, items:['Org permanently deleted', 'Org ID decommissioned', 'No sites, no users, no billing', 'Cannot be restored', 'Domain ownership moved to destination'] }
+        ], warn:`Source org "${src.name}" is PERMANENTLY DELETED. This action is irreversible — there is no undo.` }
+    },
+  ];
+}
+
+// ═══════════════════════════════════════════════
+//  MIGRATION STEPS
+// ═══════════════════════════════════════════════
+function buildMigSteps(){
+  const {src,dst} = vals;
+  const users = ['👤 alice@acme.com','👤 bob@acme.com','👥 confluence-editors','👤 pm@acme.com'];
+
+  function layout(){ const {w,h}=vp(); return { srcL:w*0.03, dstL:w*0.57, cardW:Math.min(255,(w-60)*0.42), topY:40 }; }
+
+  return [
+    // ── STEP 0: Before ──
+    {
+      label:'Before',
+      render(){
+        clearDiagram();
+        const {srcL,dstL,cardW,topY}=layout();
+        const {w}=vp();
+        placeOrg({ left:srcL, top:topY, width:cardW, label:'⬟ Source Site (Org A)', labelClass:'src-lbl',
+          html: orgCard({ name:src.name, id:src.id, sites:src.sites, users:users.slice(0,2), billing:`Billed to ${src.name}`, gov:'Own SSO · SCIM · Guard', role:'src', siteState:'normal', billingState:'separate', govActive:false }), id:'wrap-src'});
+        placeOrg({ left:dstL, top:topY, width:cardW, label:'⬟ Destination Site (Org B)', labelClass:'dst-lbl',
+          html: orgCard({ name:dst.name, id:dst.id, sites:dst.sites, users:['👤 carol@'+dst.name.toLowerCase().replace(/\s/g,'')+'.com'], billing:`Billed to ${dst.name}`, gov:'Own SSO · SCIM · Guard', role:'dst', glowClass:'glow-green', siteState:'normal', billingState:'separate', govActive:false }), id:'wrap-dst'});
+        phasePill('BEFORE MIGRATION', w/2-80, topY+10);
+        const cb=placeCentreBox({cx:w/2,cy:topY+90,icon:'📋',title:'Copy Product Data',sub:'admin.atlassian.com'});
+        svgLine(srcL+cardW+8, topY+90, w/2-84, topY+90, '');
+        svgLine(w/2+84, topY+90, dstL-8, topY+90, '');
+      },
+      info:{ icon:'🔍', title:'Before: Two independent orgs — we are moving DATA only', stepLabel:'Starting State', mig:true,
+        cols:[
+          { title:'Key difference from Consolidation', items:['Both orgs stay completely separate', 'Orgs keep their own billing, SSO, SCIM, Guard', 'No admin layer is touched', 'Only Jira projects / Confluence spaces are copied', 'Destination site must have an active subscription'] },
+          { title:'What we will move', items:['Jira: projects, issues, boards, workflows, fields', 'Confluence: spaces, pages, attachments, comments', 'History (page/issue history, mentions)', 'Users — only as needed for migrated content'] }
+        ] }
+    },
+
+    // ── STEP 1: Copy product data ──
+    {
+      label:'Copy Data',
+      render(){
+        clearDiagram();
+        const {srcL,dstL,cardW,topY}=layout();
+        const {w}=vp();
+        placeOrg({ left:srcL, top:topY, width:cardW, label:'⬟ Source Site (Org A)', labelClass:'src-lbl',
+          html: orgCard({ name:src.name, id:src.id, sites:src.sites, users:users.slice(0,2), billing:`Billed to ${src.name}`, gov:'Own SSO · Guard (unchanged)', role:'src', glowClass:'glow-amber', siteState:'normal', billingState:'separate', govActive:false }), id:'wrap-src'});
+        placeOrg({ left:dstL, top:topY, width:cardW, label:'⬟ Destination Site (Org B)', labelClass:'dst-lbl',
+          html: orgCard({ name:dst.name, id:dst.id, sites:dst.sites, users:['👤 carol@'+dst.name.toLowerCase().replace(/\s/g,'')+'.com'], billing:`Billed to ${dst.name}`, gov:'Own SSO · Guard (unchanged)', role:'dst', glowClass:'glow-amber', siteState:'normal', billingState:'separate' }), id:'wrap-dst'});
+        phasePill('COPYING JIRA/CONFLUENCE DATA', w/2-110, topY+10);
+        const cb=placeCentreBox({cx:w/2,cy:topY+90,icon:'⚙️',title:'Copy Product Data',sub:'Running…',borderColor:'var(--amber)'});
+        svgArrow(srcL+cardW+8, topY+90, w/2-84, topY+90, 'live-amber', '#ffb224');
+        svgArrow(w/2+84, topY+90, dstL-8, topY+90, 'live-amber', '#ffb224');
+        burstParticles(srcL+cardW, topY+90, w/2-84, topY+90, '#ffb224', 4);
+        setTimeout(()=>burstParticles(w/2+84, topY+90, dstL, topY+90, '#ffb224', 4), 600);
+      },
+      info:{ icon:'📦', title:'Jira & Confluence data copied to destination site', stepLabel:'Step 1 of 4', mig:true,
+        cols:[
+          { title:'What is copied', items:['Jira: selected projects OR entire product data', 'Issues, boards, workflows, custom fields (to varying degrees)', 'Confluence: selected spaces OR entire product data', 'Pages, attachments, comments, page history', 'Done via: admin.atlassian.com → Settings → Data Management → Copy product data'] },
+          { title:'What does NOT change', items:['Source site remains fully intact', 'Orgs remain separate — no merging', 'Source org billing continues unchanged', 'Source org SSO / SCIM / Guard untouched', 'Destination org billing continues separately'] }
+        ] }
+    },
+
+    // ── STEP 2: User migration ──
+    {
+      label:'Migrate Users',
+      render(){
+        clearDiagram();
+        const {srcL,dstL,cardW,topY}=layout();
+        const {w}=vp();
+        placeOrg({ left:srcL, top:topY, width:cardW, label:'⬟ Source Site (Org A)', labelClass:'src-lbl',
+          html: orgCard({ name:src.name, id:src.id, sites:src.sites, users:users, billing:`Billed to ${src.name}`, gov:'Own SSO · Guard (unchanged)', role:'src', glowClass:'glow-amber', siteState:'normal', userState:'transit', billingState:'separate' }), id:'wrap-src'});
+        placeOrg({ left:dstL, top:topY, width:cardW, label:'⬟ Destination Site (Org B)', labelClass:'dst-lbl',
+          html: orgCard({ name:dst.name, id:dst.id, sites:dst.sites, users:[...users,'👤 carol@'+dst.name.toLowerCase().replace(/\s/g,'')+'.com'], billing:`Billed to ${dst.name}`, gov:'Own SSO · Guard (unchanged)', role:'dst', glowClass:'glow-blue', siteState:'normal', userState:'linked', billingState:'separate' }), id:'wrap-dst'});
+        phasePill('MIGRATING USERS FOR MIGRATED CONTENT', w/2-135, topY+10);
+        svgArrow(srcL+cardW+8, topY+110, dstL-8, topY+110, 'live-amber', '#ffb224');
+        burstParticles(srcL+cardW, topY+110, dstL, topY+110, '#b47dff', 5);
+      },
+      info:{ icon:'👤', title:'Users migrated — only those needed for the migrated content', stepLabel:'Step 2 of 4', mig:true,
+        cols:[
+          { title:'User strategy (your choice)', items:['Option A: Only users with permissions on selected spaces/projects', 'Option B: All users and groups from the org', 'Option C: All users from active directories (no project data)', 'Option D (JSM): Customer accounts for selected projects', 'Even subset options bring partial user data to preserve mentions/history'] },
+          { title:'Email-based matching', items:['User identified by email address', 'Email exists in destination → link content to existing account (no new account)', 'Email new to destination → create new account', 'App access granted → consumes a license', 'Groups: added only, never removed on re-runs', 'This does NOT transfer identity management to dst org'] }
+        ] }
+    },
+
+    // ── STEP 3: Post-migration, orgs separate ──
+    {
+      label:'After Migration',
+      render(){
+        clearDiagram();
+        const {srcL,dstL,cardW,topY}=layout();
+        const {w}=vp();
+        placeOrg({ left:srcL, top:topY, width:cardW, label:'⬟ Source (Org A — still exists)', labelClass:'src-lbl',
+          html: orgCard({ name:src.name, id:src.id, sites:src.sites, users:users, billing:`Billed to ${src.name}`, gov:'SSO · SCIM · Guard (own)', role:'src', siteState:'normal', billingState:'separate', govActive:false }), id:'wrap-src'});
+        placeOrg({ left:dstL, top:topY, width:cardW, label:'⬟ Destination (Org B — has copy)', labelClass:'dst-lbl',
+          html: orgCard({ name:dst.name, id:dst.id, sites:dst.sites, users:[...users,'👤 carol@'+dst.name.toLowerCase().replace(/\s/g,'')+'.com'], billing:`Billed to ${dst.name}`, gov:'SSO · SCIM · Guard (own)', role:'dst', glowClass:'glow-green', extraSites:src.sites, extraSiteState:'copied', siteState:'copied', userState:'settled', billingState:'separate', govActive:false }), id:'wrap-dst'});
+        phasePill('AFTER MIGRATION — BOTH ORGS ALIVE', w/2-120, topY+10);
+        const cb=placeCentreBox({cx:w/2,cy:topY+90,icon:'✅',title:'Data Copied',sub:'Orgs stay separate',borderColor:'var(--green)'});
+        svgLine(srcL+cardW+8, topY+90, w/2-84, topY+90, 'live-green');
+        svgLine(w/2+84, topY+90, dstL-8, topY+90, 'live-green');
+      },
+      info:{ icon:'✅', title:`Migration complete — both orgs remain independent`, stepLabel:'Step 3 of 4', mig:true,
+        cols:[
+          { title:`${dst.name} now has`, items:[`Copies of all migrated Jira projects/Confluence spaces`, `Migrated users (linked or newly created)`, `History, mentions, attachments intact`, 'Still separate billing from source org', 'Still its own SSO / SCIM / Guard'] },
+          { title:`${src.name} status`, items:['Still fully intact', 'Original data unchanged', 'All users still have accounts', 'Billing continues as-is', 'Can be decommissioned separately if desired (optional)'] }
+        ] }
+    },
+
+    // ── STEP 4: Optional decommission ──
+    {
+      label:'Optional: Retire Source',
+      render(){
+        clearDiagram();
+        const {srcL,dstL,cardW,topY}=layout();
+        const {w}=vp();
+        placeOrg({ left:srcL, top:topY, width:cardW, label:'⬟ Source (optional cancel)', labelClass:'src-lbl',
+          html: orgCard({ name:src.name, id:src.id, sites:src.sites, users:[], billing:'Subscription cancelled', gov:'—', role:'src', glowClass:'glow-red', siteState:'retired', billingState:'normal', deleted:false }), id:'wrap-src'});
+        placeOrg({ left:dstL, top:topY, width:cardW, label:'⬟ Destination (sole active org)', labelClass:'dst-lbl',
+          html: orgCard({ name:dst.name, id:dst.id, sites:dst.sites, users:[...users,'👤 carol@'+dst.name.toLowerCase().replace(/\s/g,'')+'.com'], billing:`Billed to ${dst.name}`, gov:'Own SSO · SCIM · Guard', role:'dst', glowClass:'glow-green', extraSites:src.sites, siteState:'copied', userState:'settled', billingState:'separate', govActive:true }), id:'wrap-dst'});
+        phasePill('OPTIONAL: SOURCE CANCELLED', w/2-100, topY+10);
+        svgLine(srcL+cardW+8, topY+70, dstL-8, topY+70, 'live-red');
+      },
+      info:{ icon:'🗂️', title:`Optional: Cancel source site after migration`, stepLabel:'Step 4 of 4 (Optional)', mig:true,
+        cols:[
+          { title:'What this means', items:['Source site subscription cancelled (separately)', 'This is NOT automatic — manual action required', 'Source org can still exist but with no active products', 'Org IDs remain separate — not merged', 'This is different from Org Consolidation — no org deletion'] },
+          { title:'Key reminder: still NOT consolidation', items:['Even after cancelling source site, orgs stay separate', 'Separate Org IDs, separate admin histories', 'No user governance transfer happened', 'To merge the admin layer too → use Org Consolidation instead', 'Migration = move data. Consolidation = merge the org itself.'] }
+        ] }
+    },
+  ];
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+window.addEventListener('resize',()=>{ if(steps.length&&currentStep>=0) steps[currentStep].render(); });
+</script>
+</body>
+</html>

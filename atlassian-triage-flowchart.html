@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlassian Smart Triage — Org Consolidation vs Migration</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap');
+
+:root {
+  --bg: #f7f5f0;
+  --surface: #ffffff;
+  --surface2: #f0ede6;
+  --border: #e2ddd5;
+  --text: #1a1916;
+  --muted: #8a847a;
+  --accent-blue: #0052cc;
+  --accent-teal: #00875a;
+  --accent-orange: #ff5630;
+  --accent-purple: #6554c0;
+  --accent-gold: #ff8b00;
+  --consolidation: #0052cc;
+  --migration: #00875a;
+  --unknown: #6554c0;
+  --node-q: #0052cc;
+  --node-action: #00875a;
+  --node-warn: #ff8b00;
+  --node-end-cons: #0052cc;
+  --node-end-mig: #00875a;
+  --node-both: #6554c0;
+  --active-stroke: #0052cc;
+  --shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── HEADER ── */
+header {
+  background: var(--text);
+  color: #fff;
+  padding: 1.1rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.logo-icon {
+  width: 32px; height: 32px;
+  background: #0052cc;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+}
+.logo h1 {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.logo h1 span { color: #4c9fff; }
+.header-tags { display: flex; gap: 0.5rem; }
+.tag {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border-radius: 20px;
+}
+.tag-cons { background: #0052cc22; color: #4c9fff; border: 1px solid #0052cc44; }
+.tag-mig { background: #00875a22; color: #57d9a3; border: 1px solid #00875a44; }
+
+/* ── LAYOUT ── */
+.app {
+  display: flex;
+  flex: 1;
+  height: calc(100vh - 60px);
+  overflow: hidden;
+}
+
+/* ── LEFT: CHAT TRIAGE PANEL ── */
+.triage-panel {
+  width: 380px;
+  min-width: 380px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.triage-header {
+  padding: 1.2rem 1.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.triage-header h2 {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+.triage-header p {
+  font-size: 0.82rem;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+/* Chat area */
+.chat-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.msg {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  animation: fadeUp 0.3s ease;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.msg-avatar {
+  width: 28px; height: 28px; min-width: 28px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.msg.bot .msg-avatar { background: #e8effd; color: var(--accent-blue); }
+.msg.user .msg-avatar { background: #e6f4ee; color: var(--accent-teal); }
+.msg.user { flex-direction: row-reverse; }
+
+.msg-bubble {
+  max-width: 280px;
+  padding: 0.65rem 0.9rem;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+.msg.bot .msg-bubble {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-top-left-radius: 3px;
+  color: var(--text);
+}
+.msg.user .msg-bubble {
+  background: var(--accent-blue);
+  color: #fff;
+  border-top-right-radius: 3px;
+}
+
+/* Input bar */
+.input-bar {
+  padding: 1rem 1.5rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.input-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+.input-row input {
+  flex: 1;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.8rem;
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.input-row input:focus { border-color: var(--accent-blue); }
+.input-row input::placeholder { color: var(--muted); }
+
+.send-btn {
+  background: var(--accent-blue);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.send-btn:hover { background: #0065ff; }
+
+/* Quick reply buttons */
+.quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.qr-btn {
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  padding: 0.3rem 0.75rem;
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.72rem;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.qr-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); background: #e8effd; }
+
+/* Outcome card */
+.outcome-card {
+  border-radius: 10px;
+  padding: 1rem;
+  margin-top: 0.5rem;
+  border: 2px solid;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.outcome-card.consolidation {
+  background: #e8effd;
+  border-color: var(--accent-blue);
+  color: #0a2d6a;
+}
+.outcome-card.migration {
+  background: #e3f7ee;
+  border-color: var(--accent-teal);
+  color: #0a3d24;
+}
+.outcome-card.both {
+  background: #f0edfb;
+  border-color: var(--accent-purple);
+  color: #2d1b6a;
+}
+.outcome-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.team-badge {
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 0.15rem 0.5rem;
+  border-radius: 20px;
+  margin-top: 0.5rem;
+}
+.team-badge.cons { background: var(--accent-blue); color: #fff; }
+.team-badge.mig { background: var(--accent-teal); color: #fff; }
+.team-badge.both { background: var(--accent-purple); color: #fff; }
+
+/* ── RIGHT: FLOWCHART ── */
+.chart-wrap {
+  flex: 1;
+  overflow: auto;
+  padding: 1.5rem 2rem;
+  background: var(--bg);
+}
+
+.chart-title {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-bottom: 1rem;
+}
+
+svg { display: block; margin: 0 auto; }
+
+/* SVG node styles */
+.fn rect, .fn polygon, .fn ellipse {
+  transition: all 0.35s ease;
+  stroke-width: 0;
+}
+.fn text {
+  font-family: 'Outfit', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  dominant-baseline: middle;
+  text-anchor: middle;
+  pointer-events: none;
+  transition: all 0.35s;
+}
+.fn .sub {
+  font-size: 9px;
+  font-weight: 400;
+}
+
+/* Inactive state */
+.fn rect, .fn polygon, .fn ellipse { opacity: 0.18; }
+.fn text { fill: #999; opacity: 0.4; }
+
+/* Active */
+.fn.active rect, .fn.active polygon, .fn.active ellipse {
+  opacity: 1;
+  stroke-width: 2.5;
+}
+.fn.active text { fill: #fff; opacity: 1; }
+.fn.active.light-text text { fill: #1a1916; }
+
+/* Dimmed */
+.fn.dimmed rect, .fn.dimmed polygon, .fn.dimmed ellipse { opacity: 0.06; }
+.fn.dimmed text { opacity: 0.1; }
+
+/* Edges */
+.fe {
+  fill: none;
+  stroke: #ccc8c0;
+  stroke-width: 1.5;
+  transition: all 0.35s;
+  opacity: 0.3;
+  marker-end: url(#arr-def);
+}
+.fe.active { stroke: var(--active-stroke); opacity: 1; stroke-width: 2.2; marker-end: url(#arr-active); }
+.fe.active.green { stroke: var(--accent-teal); marker-end: url(#arr-green); }
+.fe.active.purple { stroke: var(--accent-purple); marker-end: url(#arr-purple); }
+.fe.dimmed { opacity: 0.04; }
+
+.el {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  fill: #aaa;
+  transition: fill 0.35s, opacity 0.35s;
+  opacity: 0.4;
+}
+.el.active { fill: var(--accent-blue); opacity: 1; font-weight: 500; }
+.el.active.green { fill: var(--accent-teal); }
+.el.active.purple { fill: var(--accent-purple); }
+
+/* Pulse on final outcome nodes */
+@keyframes pulseBlue {
+  0%,100% { filter: drop-shadow(0 0 5px #0052cc88); }
+  50% { filter: drop-shadow(0 0 14px #0052cccc); }
+}
+@keyframes pulseGreen {
+  0%,100% { filter: drop-shadow(0 0 5px #00875a88); }
+  50% { filter: drop-shadow(0 0 14px #00875acc); }
+}
+@keyframes pulsePurple {
+  0%,100% { filter: drop-shadow(0 0 5px #6554c088); }
+  50% { filter: drop-shadow(0 0 14px #6554c0cc); }
+}
+.fn.pulse-blue.active rect, .fn.pulse-blue.active ellipse { animation: pulseBlue 2s infinite; }
+.fn.pulse-green.active rect, .fn.pulse-green.active ellipse { animation: pulseGreen 2s infinite; }
+.fn.pulse-purple.active rect, .fn.pulse-purple.active ellipse { animation: pulsePurple 2s infinite; }
+
+/* Legend */
+.legend {
+  display: flex;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 2rem;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.li { display: flex; align-items: center; gap: 0.4rem; font-size: 0.62rem; color: var(--muted); font-weight: 500; }
+.lb { width: 10px; height: 10px; border-radius: 2px; }
+
+/* Reset button */
+.reset-link {
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+  margin-left: auto;
+}
+.reset-link:hover { color: var(--accent-orange); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <h1>Atlassian <span>Smart Triage</span> — Org Consolidation vs Migration</h1>
+  </div>
+  <div class="header-tags">
+    <span class="tag tag-cons">✂ Cut-Paste = Consolidation</span>
+    <span class="tag tag-mig">⎘ Copy-Paste = Migration</span>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- TRIAGE CHAT PANEL -->
+  <div class="triage-panel">
+    <div class="triage-header">
+      <h2>Customer Triage</h2>
+      <p>Type your request below. The system will ask qualifying questions and route to the correct team.</p>
+    </div>
+
+    <div class="chat-area" id="chatArea">
+      <div class="msg bot">
+        <div class="msg-avatar">🤖</div>
+        <div class="msg-bubble">
+          Hi! I'm here to help you understand your Atlassian options. Please describe what you're trying to achieve — for example: <em>"I want to merge my organisations"</em> or <em>"I need to move Jira data"</em>.
+        </div>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <div class="input-row">
+        <input type="text" id="userInput" placeholder="Describe your goal…" autocomplete="off"/>
+        <button class="send-btn" onclick="handleSend()">Send</button>
+      </div>
+      <div class="quick-replies" id="quickReplies">
+        <button class="qr-btn" onclick="prefill('I want to merge my organisations')">Merge organisations</button>
+        <button class="qr-btn" onclick="prefill('Move Jira data to another site')">Move Jira data</button>
+        <button class="qr-btn" onclick="prefill('Combine two Atlassian accounts')">Combine accounts</button>
+        <button class="qr-btn" onclick="prefill('Consolidate users and billing')">Consolidate users</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOWCHART -->
+  <div class="chart-wrap">
+    <div class="chart-title" style="display:flex;align-items:center;">
+      Decision Flowchart — Live Path Highlight
+      <span class="reset-link" onclick="resetAll()" style="margin-left:auto;">↺ Start over</span>
+    </div>
+
+    <svg id="chart" width="760" height="1260" viewBox="0 0 760 1260">
+      <defs>
+        <marker id="arr-def" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+          <path d="M0,0 L0,7 L7,3.5 z" fill="#ccc"/>
+        </marker>
+        <marker id="arr-active" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+          <path d="M0,0 L0,7 L7,3.5 z" fill="#0052cc"/>
+        </marker>
+        <marker id="arr-green" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+          <path d="M0,0 L0,7 L7,3.5 z" fill="#00875a"/>
+        </marker>
+        <marker id="arr-purple" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+          <path d="M0,0 L0,7 L7,3.5 z" fill="#6554c0"/>
+        </marker>
+      </defs>
+
+      <!-- ═══════ EDGES ═══════ -->
+
+      <!-- Start → Customer Request -->
+      <line id="e0" class="fe" x1="380" y1="52" x2="380" y2="95"/>
+
+      <!-- Customer Request → Q1 -->
+      <line id="e1" class="fe" x1="380" y1="145" x2="380" y2="195"/>
+
+      <!-- Q1 → Merge Orgs -->
+      <line id="e2" class="fe" x1="295" y1="228" x2="175" y2="278"/>
+      <text id="el2" class="el" x="196" y="246">Merge / Combine</text>
+      <!-- Q1 → Move Data -->
+      <line id="e3" class="fe" x1="465" y1="228" x2="585" y2="278"/>
+      <text id="el3" class="el" x="516" y="246">Move / Transfer</text>
+      <!-- Q1 → Not sure -->
+      <line id="e4" class="fe" x1="380" y1="245" x2="380" y2="278"/>
+      <text id="el4" class="el" x="388" y="265">Not sure</text>
+
+      <!-- Merge Orgs → Q2 (source org disappear?) -->
+      <line id="e5" class="fe" x1="175" y1="318" x2="175" y2="375"/>
+      <!-- Move Data → Q3 (keep orgs separate?) -->
+      <line id="e6" class="fe" x1="585" y1="318" x2="585" y2="375"/>
+      <!-- Not sure → Q2 also (clarify) -->
+      <line id="e7" class="fe" x1="380" y1="318" x2="280" y2="375"/>
+
+      <!-- Q2: source disappear Yes → Consolidation -->
+      <line id="e8" class="fe" x1="130" y1="408" x2="130" y2="468"/>
+      <text id="el8" class="el" x="55" y="437">Yes, OK with it</text>
+      <!-- Q2: source disappear No → Q4 (just data move?) -->
+      <line id="e9" class="fe" x1="220" y1="408" x2="380" y2="468"/>
+      <text id="el9" class="el" x="268" y="437">No, keep source</text>
+
+      <!-- Q3: keep orgs separate Yes → Migration -->
+      <line id="e10" class="fe" x1="630" y1="408" x2="630" y2="468"/>
+      <text id="el10" class="el" x="638" y="437">Yes, separate</text>
+      <!-- Q3: keep orgs separate No → Q2 -->
+      <line id="e11" class="fe" x1="540" y1="408" x2="280" y2="390"/>
+      <text id="el11" class="el" x="390" y="388">No, merge orgs</text>
+
+      <!-- Q4 → Migration -->
+      <line id="e12" class="fe" x1="420" y1="502" x2="590" y2="542"/>
+      <text id="el12" class="el" x="508" y="514">Just move data</text>
+      <!-- Q4 → Consolidation -->
+      <line id="e13" class="fe" x1="340" y1="502" x2="170" y2="542"/>
+      <text id="el13" class="el" x="194" y="514">Merge admin</text>
+
+      <!-- Q2 (from not-sure path) same as e8/e9 - handled by same nodes -->
+
+      <!-- CONSOLIDATION PATH Q5: single billing? -->
+      <line id="e14" class="fe" x1="130" y1="582" x2="130" y2="640"/>
+      <!-- MIGRATION PATH Q5: same org or diff? -->
+      <line id="e15" class="fe" x1="630" y1="582" x2="630" y2="640"/>
+
+      <!-- Cons Q5 → Yes → Q6 irreversible OK? -->
+      <line id="e16" class="fe" x1="90" y1="675" x2="90" y2="730"/>
+      <text id="el16" class="el" x="20" y="700">Yes</text>
+      <!-- Cons Q5 → No → might need both -->
+      <line id="e17" class="fe" x1="170" y1="675" x2="380" y2="730"/>
+      <text id="el17" class="el" x="238" y="700">No</text>
+
+      <!-- Mig Q5 → same org → within-org mig -->
+      <line id="e18" class="fe" x1="590" y1="675" x2="590" y2="730"/>
+      <text id="el18" class="el" x="598" y="700">Same org</text>
+      <!-- Mig Q5 → diff org → cross-org mig -->
+      <line id="e19" class="fe" x1="670" y1="675" x2="670" y2="730"/>
+      <text id="el19" class="el" x="678" y="700">Diff org</text>
+
+      <!-- Q6 irreversible Yes → Consolidation CONFIRMED -->
+      <line id="e20" class="fe" x1="90" y1="770" x2="90" y2="828"/>
+      <text id="el20" class="el" x="20" y="797">Yes, OK</text>
+      <!-- Q6 irreversible No → explain and re-route -->
+      <line id="e21" class="fe" x1="130" y1="770" x2="380" y2="828"/>
+      <text id="el21" class="el" x="210" y="803">Not sure</text>
+
+      <!-- Both paths → consolidation confirmed -->
+      <line id="e22" class="fe" x1="380" y1="770" x2="380" y2="828"/>
+
+      <!-- Within-org mig → Mig confirmed -->
+      <line id="e23" class="fe" x1="590" y1="770" x2="590" y2="828"/>
+      <!-- Cross-org mig → Mig confirmed -->
+      <line id="e24" class="fe" x1="670" y1="770" x2="630" y2="828"/>
+
+      <!-- Consolidation confirmed → Route to team -->
+      <line id="e25" class="fe" x1="90" y1="878" x2="175" y2="955"/>
+      <!-- Migration confirmed → Route to team -->
+      <line id="e26" class="fe" x1="630" y1="878" x2="545" y2="955"/>
+      <!-- Both/unclear → Route to team -->
+      <line id="e27" class="fe" x1="380" y1="878" x2="380" y2="955"/>
+
+      <!-- All → Ticket created -->
+      <line id="e28" class="fe" x1="175" y1="1005" x2="280" y2="1072"/>
+      <line id="e29" class="fe" x1="380" y1="1005" x2="380" y2="1072"/>
+      <line id="e30" class="fe" x1="545" y1="1005" x2="460" y2="1072"/>
+
+      <!-- Ticket → Done -->
+      <line id="e31" class="fe" x1="380" y1="1122" x2="380" y2="1175"/>
+
+      <!-- ═══════ NODES ═══════ -->
+
+      <!-- START -->
+      <g class="fn light-text" id="n-start">
+        <ellipse cx="380" cy="36" rx="115" ry="20" fill="#1a1916" stroke="#1a1916"/>
+        <text x="380" y="36" fill="#f7f5f0">Customer reaches out</text>
+      </g>
+
+      <!-- Understand intent -->
+      <g class="fn" id="n-intent">
+        <rect x="230" y="95" width="300" height="50" rx="10" fill="#0052cc" stroke="#0052cc"/>
+        <text x="380" y="113" fill="#fff">Understand Intent</text>
+        <text x="380" y="129" class="sub" fill="#a8c4f5">Parse customer's initial message</text>
+      </g>
+
+      <!-- Q1: What are you trying to do? -->
+      <g class="fn" id="n-q1">
+        <polygon points="380,195 490,228 380,261 270,228" fill="#6554c0" stroke="#6554c0"/>
+        <text x="380" y="222" fill="#fff">What's your goal?</text>
+        <text x="380" y="237" class="sub" fill="#c5baf5">Merge orgs? Move data? Not sure?</text>
+      </g>
+
+      <!-- Branch: Merge Orgs -->
+      <g class="fn" id="n-mergeorgs">
+        <rect x="90" y="278" width="170" height="40" rx="8" fill="#0052cc" stroke="#0052cc"/>
+        <text x="175" y="298" fill="#fff">Merge / Combine Orgs</text>
+      </g>
+
+      <!-- Branch: Move Data -->
+      <g class="fn" id="n-movedata">
+        <rect x="500" y="278" width="170" height="40" rx="8" fill="#00875a" stroke="#00875a"/>
+        <text x="585" y="298" fill="#fff">Move / Transfer Data</text>
+      </g>
+
+      <!-- Branch: Not sure -->
+      <g class="fn" id="n-notsure">
+        <rect x="295" y="278" width="170" height="40" rx="8" fill="#ff8b00" stroke="#ff8b00"/>
+        <text x="380" y="298" fill="#fff">Not Sure / Unclear</text>
+      </g>
+
+      <!-- Q2: Will source org disappear? -->
+      <g class="fn" id="n-q2">
+        <polygon points="175,375 260,408 175,441 90,408" fill="#0052cc" stroke="#0052cc"/>
+        <text x="175" y="401" fill="#fff">Source org disappear?</text>
+        <text x="175" y="416" class="sub" fill="#a8c4f5">Are you OK with that?</text>
+      </g>
+
+      <!-- Q3: Keep orgs separate? -->
+      <g class="fn" id="n-q3">
+        <polygon points="585,375 670,408 585,441 500,408" fill="#00875a" stroke="#00875a"/>
+        <text x="585" y="401" fill="#fff">Keep orgs separate?</text>
+        <text x="585" y="416" class="sub" fill="#9bdfbf">Billing, users still split?</text>
+      </g>
+
+      <!-- Q4: Just move data or merge admin? -->
+      <g class="fn" id="n-q4">
+        <polygon points="380,468 460,502 380,536 300,502" fill="#6554c0" stroke="#6554c0"/>
+        <text x="380" y="495" fill="#fff">Just data, or merge admin?</text>
+        <text x="380" y="510" class="sub" fill="#c5baf5">Users, billing, governance?</text>
+      </g>
+
+      <!-- Cons Q5: Want single billing/governance? -->
+      <g class="fn" id="n-consq5">
+        <rect x="45" y="542" width="170" height="40" rx="8" fill="#0052cc" stroke="#0052cc"/>
+        <text x="130" y="556" fill="#fff">Single billing &amp;</text>
+        <text x="130" y="570" fill="#fff">governance needed?</text>
+      </g>
+
+      <!-- Mig Q5: Same org or different org? -->
+      <g class="fn" id="n-migq5">
+        <rect x="545" y="542" width="170" height="40" rx="8" fill="#00875a" stroke="#00875a"/>
+        <text x="630" y="556" fill="#fff">Sites in same org</text>
+        <text x="630" y="570" fill="#fff">or different orgs?</text>
+      </g>
+
+      <!-- Cons Q6: OK with irreversible? -->
+      <g class="fn" id="n-consq6">
+        <polygon points="90,730 140,760 90,790 40,760" fill="#0052cc" stroke="#0052cc"/>
+        <text x="90" y="754" fill="#fff">OK with</text>
+        <text x="90" y="768" fill="#fff">irreversible?</text>
+      </g>
+
+      <!-- Both/unclear clarify -->
+      <g class="fn" id="n-clarify">
+        <rect x="295" y="730" width="170" height="40" rx="8" fill="#ff8b00" stroke="#ff8b00"/>
+        <text x="380" y="750" fill="#fff">⚠ Clarify scope</text>
+      </g>
+
+      <!-- Within-org migration -->
+      <g class="fn" id="n-withinorg">
+        <rect x="550" y="730" width="80" height="40" rx="8" fill="#00875a" stroke="#00875a"/>
+        <text x="590" y="750" fill="#fff">Same</text>
+      </g>
+
+      <!-- Cross-org migration -->
+      <g class="fn" id="n-crossorg">
+        <rect x="640" y="730" width="80" height="40" rx="8" fill="#00875a" stroke="#00875a"/>
+        <text x="680" y="750" fill="#fff">Diff Org</text>
+      </g>
+
+      <!-- CONSOLIDATION CONFIRMED -->
+      <g class="fn pulse-blue" id="n-cons-confirmed">
+        <rect x="30" y="828" width="150" height="50" rx="10" fill="#0052cc" stroke="#0052cc"/>
+        <text x="105" y="847" fill="#fff">✂ CONSOLIDATION</text>
+        <text x="105" y="862" class="sub" fill="#a8c4f5">Cut-paste approach</text>
+      </g>
+
+      <!-- MIGRATION CONFIRMED -->
+      <g class="fn pulse-green" id="n-mig-confirmed">
+        <rect x="555" y="828" width="150" height="50" rx="10" fill="#00875a" stroke="#00875a"/>
+        <text x="630" y="847" fill="#fff">⎘ MIGRATION</text>
+        <text x="630" y="862" class="sub" fill="#9bdfbf">Copy-paste approach</text>
+      </g>
+
+      <!-- BOTH/UNCLEAR -->
+      <g class="fn pulse-purple" id="n-both-confirmed">
+        <rect x="295" y="828" width="170" height="50" rx="10" fill="#6554c0" stroke="#6554c0"/>
+        <text x="380" y="847" fill="#fff">🔀 NEEDS REVIEW</text>
+        <text x="380" y="862" class="sub" fill="#c5baf5">May need both steps</text>
+      </g>
+
+      <!-- ROUTE TO TEAM: Consolidation -->
+      <g class="fn pulse-blue" id="n-team-cons">
+        <rect x="80" y="955" width="190" height="50" rx="10" fill="#003884" stroke="#003884"/>
+        <text x="175" y="974" fill="#fff">→ Org Consolidation</text>
+        <text x="175" y="989" class="sub" fill="#7aaff5">Team: Cloud Admin &amp; Governance</text>
+      </g>
+
+      <!-- ROUTE TO TEAM: Migration -->
+      <g class="fn pulse-green" id="n-team-mig">
+        <rect x="490" y="955" width="190" height="50" rx="10" fill="#006644" stroke="#006644"/>
+        <text x="585" y="974" fill="#fff">→ Data Migration</text>
+        <text x="585" y="989" class="sub" fill="#6ed6a8">Team: Migration Engineering</text>
+      </g>
+
+      <!-- ROUTE TO TEAM: Both -->
+      <g class="fn pulse-purple" id="n-team-both">
+        <rect x="295" y="955" width="170" height="50" rx="10" fill="#403294" stroke="#403294"/>
+        <text x="380" y="974" fill="#fff">→ Senior Consultant</text>
+        <text x="380" y="989" class="sub" fill="#9e90f5">Team: Solutions Architect</text>
+      </g>
+
+      <!-- TICKET CREATED -->
+      <g class="fn light-text" id="n-ticket">
+        <rect x="245" y="1072" width="270" height="50" rx="10" fill="#f7f5f0" stroke="#1a1916"/>
+        <text x="380" y="1091" fill="#1a1916">🎫 Ticket Created &amp; Routed</text>
+        <text x="380" y="1106" class="sub" fill="#555">Customer notified with next steps</text>
+      </g>
+
+      <!-- DONE -->
+      <g class="fn light-text" id="n-done">
+        <ellipse cx="380" cy="1195" rx="140" ry="25" fill="#1a1916" stroke="#1a1916"/>
+        <text x="380" y="1195" fill="#f7f5f0">✓ Triage Complete</text>
+      </g>
+
+    </svg>
+  </div>
+</div>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="li"><div class="lb" style="background:#1a1916"></div> Start/End</div>
+  <div class="li"><div class="lb" style="background:#6554c0"></div> Decision / Question</div>
+  <div class="li"><div class="lb" style="background:#0052cc"></div> Consolidation Path</div>
+  <div class="li"><div class="lb" style="background:#00875a"></div> Migration Path</div>
+  <div class="li"><div class="lb" style="background:#ff8b00"></div> Needs Clarification</div>
+  <div class="li"><div class="lb" style="background:#403294"></div> Both / Complex</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// TRIAGE ENGINE
+// ══════════════════════════════════════════
+
+const chat = document.getElementById('chatArea');
+const qrDiv = document.getElementById('quickReplies');
+const inputEl = document.getElementById('userInput');
+
+// State machine
+let stage = 'init';
+let answers = {};
+let outcome = null;
+
+// ── Flowchart path mapping ──
+// Each stage maps to which node IDs and edge IDs should be active
+const pathMap = {
+  init: {
+    nodes: ['n-start'],
+    edges: ['e0'],
+    edgeColors: {}
+  },
+  intent: {
+    nodes: ['n-start','n-intent'],
+    edges: ['e0','e1'],
+    edgeColors: {}
+  },
+  q1: {
+    nodes: ['n-start','n-intent','n-q1'],
+    edges: ['e0','e1'],
+    edgeColors: {}
+  },
+  'q1-merge': {
+    nodes: ['n-start','n-intent','n-q1','n-mergeorgs'],
+    edges: ['e0','e1','e2'],
+    edgeColors: { e2: 'blue' }
+  },
+  'q1-data': {
+    nodes: ['n-start','n-intent','n-q1','n-movedata'],
+    edges: ['e0','e1','e3'],
+    edgeColors: { e3: 'green' }
+  },
+  'q1-notsure': {
+    nodes: ['n-start','n-intent','n-q1','n-notsure'],
+    edges: ['e0','e1','e4'],
+    edgeColors: { e4: 'warn' }
+  },
+  q2: {
+    nodes: ['n-start','n-intent','n-q1','n-mergeorgs','n-q2'],
+    edges: ['e0','e1','e2','e5'],
+    edgeColors: { e2:'blue', e5:'blue' }
+  },
+  q2ns: {
+    nodes: ['n-start','n-intent','n-q1','n-notsure','n-q2'],
+    edges: ['e0','e1','e4','e7'],
+    edgeColors: { e4:'warn', e7:'warn' }
+  },
+  q3: {
+    nodes: ['n-start','n-intent','n-q1','n-movedata','n-q3'],
+    edges: ['e0','e1','e3','e6'],
+    edgeColors: { e3:'green', e6:'green' }
+  },
+  q4: {
+    nodes: ['n-start','n-intent','n-q1','n-notsure','n-q2','n-q4'],
+    edges: ['e0','e1','e4','e7','e9'],
+    edgeColors: { e9:'purple' }
+  },
+  'cons-q5': {
+    nodes: ['n-start','n-intent','n-q1','n-mergeorgs','n-q2','n-consq5'],
+    edges: ['e0','e1','e2','e5','e8','e14'],
+    edgeColors: { e2:'blue', e5:'blue', e8:'blue', e14:'blue' }
+  },
+  'mig-q5': {
+    nodes: ['n-start','n-intent','n-q1','n-movedata','n-q3','n-migq5'],
+    edges: ['e0','e1','e3','e6','e10','e15'],
+    edgeColors: { e3:'green', e6:'green', e10:'green', e15:'green' }
+  },
+  'cons-q6': {
+    nodes: ['n-start','n-intent','n-q1','n-mergeorgs','n-q2','n-consq5','n-consq6'],
+    edges: ['e0','e1','e2','e5','e8','e14','e16'],
+    edgeColors: { e2:'blue', e5:'blue', e8:'blue', e14:'blue', e16:'blue' }
+  },
+  'clarify': {
+    nodes: ['n-start','n-intent','n-q1','n-notsure','n-q2','n-q4','n-clarify'],
+    edges: ['e0','e1','e4','e7','e9','e17','e22'],
+    edgeColors: { e17:'warn', e22:'warn' }
+  },
+  'withinorg': {
+    nodes: ['n-start','n-intent','n-q1','n-movedata','n-q3','n-migq5','n-withinorg'],
+    edges: ['e0','e1','e3','e6','e10','e15','e18','e23'],
+    edgeColors: { e3:'green', e6:'green', e10:'green', e15:'green', e18:'green', e23:'green' }
+  },
+  'crossorg': {
+    nodes: ['n-start','n-intent','n-q1','n-movedata','n-q3','n-migq5','n-crossorg'],
+    edges: ['e0','e1','e3','e6','e10','e15','e19','e24'],
+    edgeColors: { e3:'green', e6:'green', e10:'green', e15:'green', e19:'green', e24:'green' }
+  },
+  'outcome-cons': {
+    nodes: ['n-start','n-intent','n-q1','n-mergeorgs','n-q2','n-consq5','n-consq6','n-cons-confirmed','n-team-cons','n-ticket','n-done'],
+    edges: ['e0','e1','e2','e5','e8','e14','e16','e20','e25','e28','e31'],
+    edgeColors: { e2:'blue', e5:'blue', e8:'blue', e14:'blue', e16:'blue', e20:'blue', e25:'blue', e28:'blue', e31:'blue' }
+  },
+  'outcome-mig': {
+    nodes: ['n-start','n-intent','n-q1','n-movedata','n-q3','n-migq5','n-mig-confirmed','n-team-mig','n-ticket','n-done'],
+    edges: ['e0','e1','e3','e6','n10','e15','e26','e30','e31'],
+    edgeColors: { e3:'green', e6:'green', e10:'green', e15:'green', e26:'green', e30:'green', e31:'green' }
+  },
+  'outcome-both': {
+    nodes: ['n-start','n-intent','n-q1','n-notsure','n-q2','n-q4','n-clarify','n-both-confirmed','n-team-both','n-ticket','n-done'],
+    edges: ['e0','e1','e4','e7','e9','e17','e22','e27','e29','e31'],
+    edgeColors: { e27:'purple', e29:'purple', e31:'purple' }
+  },
+  'outcome-mig-from-q4': {
+    nodes: ['n-start','n-intent','n-q1','n-notsure','n-q2','n-q4','n-mig-confirmed','n-team-mig','n-ticket','n-done'],
+    edges: ['e0','e1','e4','e7','e9','e12','e26','e30','e31'],
+    edgeColors: { e12:'green', e26:'green', e30:'green', e31:'green' }
+  },
+  'outcome-cons-from-q4': {
+    nodes: ['n-start','n-intent','n-q1','n-notsure','n-q2','n-q4','n-cons-confirmed','n-team-cons','n-ticket','n-done'],
+    edges: ['e0','e1','e4','e7','e9','e13','e25','e28','e31'],
+    edgeColors: { e13:'blue', e25:'blue', e28:'blue', e31:'blue' }
+  }
+};
+
+function highlightPath(stageKey) {
+  const path = pathMap[stageKey];
+  if (!path) return;
+
+  const allNodes = document.querySelectorAll('.fn');
+  const allEdges = document.querySelectorAll('.fe');
+  const allLabels = document.querySelectorAll('.el');
+
+  allNodes.forEach(n => { n.classList.remove('active','dimmed'); n.classList.add('dimmed'); });
+  allEdges.forEach(e => { e.classList.remove('active','dimmed'); e.classList.add('dimmed'); });
+  allLabels.forEach(l => { l.classList.remove('active','green','purple'); });
+
+  path.nodes.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('dimmed'); el.classList.add('active'); }
+  });
+  path.edges.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.remove('dimmed'); el.classList.add('active');
+      const color = path.edgeColors[id];
+      if (color === 'green') el.classList.add('green');
+      if (color === 'purple') el.classList.add('purple');
+    }
+    // also activate corresponding label
+    const lbl = document.getElementById('l' + id);
+    if (lbl) {
+      lbl.classList.add('active');
+      const color = path.edgeColors[id];
+      if (color === 'green') lbl.classList.add('green');
+      if (color === 'purple') lbl.classList.add('purple');
+    }
+  });
+}
+
+// ══════════════════════════════════════════
+// CONVERSATION LOGIC
+// ══════════════════════════════════════════
+
+function addMsg(text, type='bot', isCard=false) {
+  const div = document.createElement('div');
+  div.className = `msg ${type}`;
+  div.innerHTML = `
+    <div class="msg-avatar">${type==='bot'?'🤖':'👤'}</div>
+    <div class="msg-bubble">${text}</div>
+  `;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addOutcomeCard(type, title, detail, team) {
+  const colors = { consolidation:'consolidation', migration:'migration', both:'both' };
+  const badges = { consolidation:'cons', migration:'mig', both:'both' };
+  const teamLabels = { consolidation:'Cloud Admin & Governance', migration:'Migration Engineering', both:'Solutions Architect' };
+  const div = document.createElement('div');
+  div.className = `msg bot`;
+  div.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div>
+      <div class="outcome-card ${colors[type]}">
+        <div class="outcome-title">${title}</div>
+        ${detail}
+        <div><span class="team-badge ${badges[type]}">Route to: ${team || teamLabels[type]}</span></div>
+      </div>
+    </div>
+  `;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function setQuickReplies(options) {
+  qrDiv.innerHTML = '';
+  options.forEach(([label, value]) => {
+    const btn = document.createElement('button');
+    btn.className = 'qr-btn';
+    btn.textContent = label;
+    btn.onclick = () => { inputEl.value = label; handleSend(value); };
+    qrDiv.appendChild(btn);
+  });
+}
+
+function clearQuickReplies() { qrDiv.innerHTML = ''; }
+
+// Detect intent from free text
+function detectIntent(text) {
+  const t = text.toLowerCase();
+  const mergeSignals = ['merge org','combine org','merge account','combine account','consolidat','one org','single org','merge user','merge billing','merge admin','merge atlassian','join org'];
+  const dataSignals = ['move data','transfer data','move jira','move confluence','copy data','migrate data','copy project','move project','move space','copy space','migrate site','restructure site','combine site','merge site','move issue'];
+  const bothSignals = ['merge and move','consolidate and migrate','everything'];
+
+  const mergeScore = mergeSignals.filter(s => t.includes(s)).length;
+  const dataScore = dataSignals.filter(s => t.includes(s)).length;
+  const bothScore = bothSignals.filter(s => t.includes(s)).length;
+
+  if (bothScore > 0) return 'both';
+  if (mergeScore > dataScore && mergeScore > 0) return 'merge';
+  if (dataScore > mergeScore && dataScore > 0) return 'data';
+  return 'unclear';
+}
+
+function handleSend(forcedValue) {
+  const raw = forcedValue || inputEl.value.trim();
+  if (!raw) return;
+  addMsg(raw, 'user');
+  inputEl.value = '';
+  clearQuickReplies();
+  setTimeout(() => processInput(raw), 400);
+}
+
+function processInput(text) {
+  const t = text.toLowerCase();
+
+  if (stage === 'init' || stage === 'q1-free') {
+    highlightPath('intent');
+    const intent = detectIntent(text);
+
+    if (intent === 'merge') {
+      answers.intent = 'merge';
+      stage = 'q2';
+      highlightPath('q1-merge');
+      addMsg(`It sounds like you want to <strong>merge or combine organisations</strong>. Let me ask a few quick questions to confirm the right path.`);
+      setTimeout(() => {
+        addMsg(`Q1: After merging, are you <strong>OK with the source organisation being permanently deleted</strong>? (This cannot be undone.)`);
+        highlightPath('q2');
+        setQuickReplies([
+          ['Yes, delete it', 'yes-delete'],
+          ['No, keep it', 'no-keep'],
+          ['Not sure', 'notsure-q2']
+        ]);
+      }, 600);
+
+    } else if (intent === 'data') {
+      answers.intent = 'data';
+      stage = 'q3';
+      highlightPath('q1-data');
+      addMsg(`It sounds like you want to <strong>move or copy product data</strong> (Jira projects, Confluence spaces, etc.). A couple of questions to confirm.`);
+      setTimeout(() => {
+        addMsg(`Q1: Do you want to <strong>keep your organisations separate</strong> (separate billing, users, admin), just moving the data between sites?`);
+        highlightPath('q3');
+        setQuickReplies([
+          ['Yes, orgs stay separate', 'yes-separate'],
+          ['No, I want one org', 'no-merge-orgs'],
+        ]);
+      }, 600);
+
+    } else if (intent === 'both') {
+      answers.intent = 'both';
+      stage = 'clarify';
+      highlightPath('q1-notsure');
+      addMsg(`It sounds like you might need <strong>both</strong> — an org consolidation and a data migration. Let me clarify.`);
+      setTimeout(() => {
+        addMsg(`Do you want <strong>(A)</strong> one single Atlassian org with all users, billing and data unified — or <strong>(B)</strong> just move data between sites while orgs stay separate?`);
+        highlightPath('q4');
+        setQuickReplies([
+          ['A — One unified org', 'unified-org'],
+          ['B — Just move data', 'just-data'],
+          ['Both, I think', 'really-both']
+        ]);
+      }, 600);
+
+    } else {
+      stage = 'q1-clarify';
+      highlightPath('q1');
+      addMsg(`I want to make sure I route you correctly. Could you tell me more about what you're trying to achieve?`);
+      setTimeout(() => {
+        addMsg(`Are you trying to:`);
+        addMsg(`<strong>A)</strong> Combine/merge two Atlassian organisations into one (users, billing, admin all in one place)?<br><strong>B)</strong> Move Jira projects or Confluence spaces from one site to another?<br><strong>C)</strong> Both of the above?`);
+        setQuickReplies([
+          ['A — Combine organisations', 'A'],
+          ['B — Move site data', 'B'],
+          ['C — Both', 'C'],
+        ]);
+      }, 500);
+    }
+    return;
+  }
+
+  if (stage === 'q1-clarify') {
+    if (t.includes('a') || t.includes('combine')) { answers.intent = 'merge'; stage = 'q2'; handleQ2Intent(); }
+    else if (t.includes('b') || t.includes('move') || t.includes('site')) { answers.intent = 'data'; stage = 'q3'; handleQ3Intent(); }
+    else { answers.intent = 'both'; stage = 'clarify'; handleBothIntent(); }
+    return;
+  }
+
+  if (stage === 'q2') {
+    if (t.includes('yes') || t.includes('delete') || t.includes('ok')) {
+      answers.sourceDelete = true; stage = 'cons-q5'; handleConsQ5();
+    } else if (t.includes('no') || t.includes('keep')) {
+      answers.sourceDelete = false; stage = 'q4'; handleQ4();
+    } else {
+      answers.sourceDelete = false; stage = 'q4'; handleQ4();
+    }
+    return;
+  }
+
+  if (stage === 'q3') {
+    if (t.includes('yes') || t.includes('separate')) {
+      answers.keepSeparate = true; stage = 'mig-q5'; handleMigQ5();
+    } else if (t.includes('no') || t.includes('one')) {
+      answers.keepSeparate = false; stage = 'q2'; handleQ2Intent();
+    }
+    return;
+  }
+
+  if (stage === 'q4' || stage === 'clarify') {
+    if (t.includes('unified') || t.includes('one') || t.includes('a —') || t.includes('admin') || t.includes('merge admin')) {
+      answers.needUnified = true; stage = 'cons-q5'; handleConsQ5();
+    } else if (t.includes('data') || t.includes('move') || t.includes('b —') || t.includes('just')) {
+      answers.needUnified = false; routeOutcome('migration');
+    } else {
+      highlightPath('clarify');
+      addMsg(`It sounds like you may need <strong>both steps</strong> — first a Migration to consolidate data, then potentially an Org Consolidation. I'll route this to our Solutions Architect for a tailored plan.`);
+      stage = 'done';
+      setTimeout(() => routeOutcome('both'), 800);
+    }
+    return;
+  }
+
+  if (stage === 'cons-q5') {
+    if (t.includes('yes') || t.includes('single') || t.includes('one')) {
+      answers.singleBilling = true; stage = 'cons-q6'; handleConsQ6();
+    } else {
+      answers.singleBilling = false;
+      addMsg(`Since you don't need a single billing/governance layer, a <strong>Migration (Copy-Paste)</strong> may be sufficient.`);
+      routeOutcome('migration');
+    }
+    return;
+  }
+
+  if (stage === 'cons-q6') {
+    if (t.includes('yes') || t.includes('ok') || t.includes('sure') || t.includes('fine')) {
+      answers.irreversibleOk = true;
+      highlightPath('outcome-cons');
+      routeOutcome('consolidation');
+    } else {
+      addMsg(`Understood — since you're not comfortable with the irreversible nature of Org Consolidation, let me route this to our <strong>Solutions Architect</strong> who can walk you through options including a phased approach.`);
+      highlightPath('outcome-both');
+      setTimeout(() => routeOutcome('both'), 800);
+    }
+    return;
+  }
+
+  if (stage === 'mig-q5') {
+    if (t.includes('same') || t.includes('within')) {
+      answers.migType = 'within'; highlightPath('withinorg');
+      addMsg(`Got it — a <strong>within-org site-to-site migration</strong>. Routing to Migration Engineering.`);
+      setTimeout(() => { highlightPath('outcome-mig'); routeOutcome('migration'); }, 600);
+    } else {
+      answers.migType = 'cross'; highlightPath('crossorg');
+      addMsg(`Got it — a <strong>cross-org migration</strong>. Routing to Migration Engineering.`);
+      setTimeout(() => { highlightPath('outcome-mig'); routeOutcome('migration'); }, 600);
+    }
+    return;
+  }
+
+  // fallback
+  addMsg(`I didn't quite catch that. Could you try one of the options above?`);
+}
+
+function handleQ2Intent() {
+  highlightPath('q2');
+  addMsg(`Q: After the merge, are you <strong>OK with the source organisation being permanently deleted</strong>?`);
+  stage = 'q2';
+  setQuickReplies([
+    ['Yes, delete it', 'yes-delete'],
+    ['No, keep it', 'no-keep']
+  ]);
+}
+
+function handleQ3Intent() {
+  highlightPath('q3');
+  addMsg(`Q: Do you want to <strong>keep the two organisations separate</strong> (separate billing, admin, users) and just move data between sites?`);
+  stage = 'q3';
+  setQuickReplies([
+    ['Yes, orgs stay separate', 'yes-separate'],
+    ['No, I want one org', 'no-merge-orgs'],
+  ]);
+}
+
+function handleBothIntent() {
+  highlightPath('q4');
+  addMsg(`Do you want <strong>one unified Atlassian organisation</strong> (single billing, users, admin) — or just move data while keeping orgs separate?`);
+  stage = 'clarify';
+  setQuickReplies([
+    ['One unified org', 'unified-org'],
+    ['Just move data', 'just-data'],
+    ['Both', 'really-both']
+  ]);
+}
+
+function handleQ4() {
+  highlightPath('q4');
+  addMsg(`Q: Is your primary need to <strong>move Jira/Confluence data</strong> between sites — or to <strong>merge the admin layer</strong> (users, billing, governance) into one org?`);
+  setQuickReplies([
+    ['Move data between sites', 'just-data'],
+    ['Merge admin/billing/users', 'admin-merge']
+  ]);
+}
+
+function handleConsQ5() {
+  highlightPath('cons-q5');
+  addMsg(`Q: Do you need a <strong>single billing account and centralised user governance</strong> across all your Atlassian products?`);
+  setQuickReplies([
+    ['Yes, single billing', 'yes-single'],
+    ['No, separate is fine', 'no-separate']
+  ]);
+}
+
+function handleMigQ5() {
+  highlightPath('mig-q5');
+  addMsg(`Q: Are the source and destination sites within the <strong>same Atlassian org</strong>, or across <strong>different orgs</strong>?`);
+  setQuickReplies([
+    ['Same org', 'same-org'],
+    ['Different orgs', 'diff-org']
+  ]);
+}
+
+function handleConsQ6() {
+  highlightPath('cons-q6');
+  addMsg(`Important: Org Consolidation is <strong>irreversible</strong> — the source org will be permanently deleted and cannot be restored. Are you OK to proceed with this understanding?`);
+  setQuickReplies([
+    ['Yes, I understand', 'yes-ok'],
+    ['Not sure, need more info', 'not-sure-irrev']
+  ]);
+}
+
+function routeOutcome(type) {
+  stage = 'done';
+  clearQuickReplies();
+
+  if (type === 'consolidation') {
+    highlightPath('outcome-cons');
+    addOutcomeCard('consolidation',
+      '✂ Org Consolidation (Cut-Paste)',
+      `<strong>What will happen:</strong><br>
+      • Source org users/groups merged into destination org<br>
+      • All sites (Jira, Confluence) moved under one org<br>
+      • Source org permanently deleted<br>
+      • Single billing, governance, and Guard/Access controls<br>
+      • Admin hubs go read-only during the process (~4 hrs)<br>
+      • <em>This action is irreversible.</em>`,
+      'Cloud Admin & Governance Team'
+    );
+  } else if (type === 'migration') {
+    highlightPath('outcome-mig');
+    addOutcomeCard('migration',
+      '⎘ Data Migration (Copy-Paste)',
+      `<strong>What will happen:</strong><br>
+      • Jira projects/issues/workflows or Confluence spaces copied to destination site<br>
+      • Source organisation remains intact<br>
+      • Billing, admin, and users stay separate per org<br>
+      • Destination site needs active subscription<br>
+      • Can be within same org or across orgs<br>
+      • <em>Source site can be cancelled afterwards if needed.</em>`,
+      'Migration Engineering Team'
+    );
+  } else {
+    highlightPath('outcome-both');
+    addOutcomeCard('both',
+      '🔀 Complex Scenario — Both Steps May Be Needed',
+      `<strong>Recommended approach:</strong><br>
+      • Step 1: Run a Migration to consolidate Jira/Confluence data into destination site<br>
+      • Step 2: Run Org Consolidation to merge admin, users, and billing<br>
+      • A Solutions Architect will review your exact setup before proceeding<br>
+      • <em>Org Consolidation is irreversible — full scoping call required.</em>`,
+      'Solutions Architect Team'
+    );
+  }
+
+  setTimeout(() => {
+    addMsg(`A ticket has been created and your case has been routed to the appropriate team. You'll receive a confirmation with next steps shortly. 🎫`);
+    setQuickReplies([['Start over', '__reset__']]);
+  }, 800);
+}
+
+function prefill(text) {
+  inputEl.value = text;
+  handleSend();
+}
+
+function resetAll() {
+  stage = 'init';
+  answers = {};
+  outcome = null;
+  chat.innerHTML = `
+    <div class="msg bot">
+      <div class="msg-avatar">🤖</div>
+      <div class="msg-bubble">Hi! I'm here to help you understand your Atlassian options. Please describe what you're trying to achieve — for example: <em>"I want to merge my organisations"</em> or <em>"I need to move Jira data"</em>.</div>
+    </div>`;
+  setQuickReplies([
+    ['Merge organisations', 'I want to merge my organisations'],
+    ['Move Jira data', 'Move Jira data to another site'],
+    ['Combine accounts', 'Combine two Atlassian accounts'],
+    ['Consolidate users', 'Consolidate users and billing']
+  ]);
+  // Reset chart
+  document.querySelectorAll('.fn').forEach(n => n.classList.remove('active','dimmed'));
+  document.querySelectorAll('.fe').forEach(e => e.classList.remove('active','dimmed','green','purple'));
+  document.querySelectorAll('.el').forEach(l => l.classList.remove('active','green','purple'));
+}
+
+// Handle quick reply __reset__ trigger
+document.getElementById('userInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') handleSend();
+});
+
+// Wire reset via quick reply
+const origHandleSend = handleSend;
+window.handleSend = function(forcedValue) {
+  if (forcedValue === '__reset__') { resetAll(); return; }
+  origHandleSend(forcedValue);
+};
+</script>
+</body>
+</html>
